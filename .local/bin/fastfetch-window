@@ -1,0 +1,29 @@
+#!/bin/bash
+# Fastfetch in a small floating window (Option + L). Closes only on Escape.
+# Reuses the org.omarchy.about window class so it floats, centers and gets the
+# size rule from ~/.config/hypr/hyprland.lua.
+
+if [[ ${1:-} != "--render" ]]; then
+  exec omarchy-launch-or-focus-tui --app-id=org.omarchy.about "$0" --render
+fi
+
+draw() {
+  clear
+  fastfetch
+}
+
+printf '\e[?25l'                 # hide the cursor
+trap 'printf "\e[?25h"' EXIT     # show it again on the way out
+trap draw WINCH                  # redraw when the window is resized
+
+draw
+while :; do
+  # Wait for a key; a timeout just loops (lets the WINCH redraw run).
+  IFS= read -rsn1 -t 1 key || continue
+  if [[ $key == $'\e' ]]; then
+    # Arrow/function keys also start with Escape, followed by more bytes.
+    # A lone Escape has nothing after it.
+    IFS= read -rsn5 -t 0.05 rest
+    [[ -z $rest ]] && exit 0
+  fi
+done

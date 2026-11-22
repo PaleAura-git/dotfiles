@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# folio-view <next|prev|NAME> — turn folio's desktop page, but only when the
+# current desk is empty (the page is only visible then). Bound non-consuming,
+# so apps still receive the key on desks that have windows.
+set -euo pipefail
+windows=$(hyprctl activeworkspace -j | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("windows", 0))')
+[[ $windows == 0 ]] || exit 0
+exec qs ipc -c folio call shell view "${1:-next}"

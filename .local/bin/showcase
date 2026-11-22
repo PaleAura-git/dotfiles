@@ -1,0 +1,34 @@
+#!/bin/bash
+# Showcase layout toggle (Option + J).
+# First press: jump to workspace 9 and open every TUI pane in its fixed spot
+# (positions live in ~/.config/hypr/hyprland.lua, "Showcase layout").
+# Second press: close all the showcase panes.
+
+WORKSPACE=9
+
+# name|command  (a pane is skipped if its program isn't installed)
+PANES=(
+  "fastfetch|$HOME/.local/bin/fastfetch-window --render"
+  "afterglow|afterglow"
+  "lazyvim|nvim"
+)
+
+open=$(hyprctl clients -j | jq -r '.[] | select(.class | startswith("showcase-")) | .pid')
+
+if [[ -n $open ]]; then
+  # Already showing: close them all.
+  kill $open 2>/dev/null
+  exit 0
+fi
+
+hyprctl dispatch "hl.dsp.focus({ workspace = \"$WORKSPACE\" })" >/dev/null
+
+for pane in "${PANES[@]}"; do
+  name=${pane%%|*}
+  cmd=${pane#*|}
+  program=${cmd%% *}
+  command -v "$program" >/dev/null || continue
+  setsid -f kitty --class "showcase-$name" --title "$name" -o remember_window_size=no \
+    bash -c "$cmd" >/dev/null 2>&1
+  sleep 0.15
+done

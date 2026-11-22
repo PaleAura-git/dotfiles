@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# folio-lock — lock with folio's lock screen; fall back to Omarchy's if folio isn't running.
+if pgrep -f '^qs -c folio' >/dev/null && qs ipc -c folio call shell lock 2>/dev/null; then
+    hyprctl switchxkblayout all 0 >/dev/null 2>&1 || true  # same as Omarchy: default layout for the password
+else
+    exec omarchy system lock
+fi

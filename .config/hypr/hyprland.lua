@@ -1,0 +1,79 @@
+-- Learn how to configure Hyprland: https://wiki.hypr.land/Configuring/Start/
+
+-- Omarchy's bootstrap keeps path setup out of this user config.
+dofile((os.getenv("OMARCHY_PATH") or "/usr/share/omarchy") .. "/default/hypr/bootstrap.lua")
+
+-- Disable all Omarchy default bindings. Add your own in hypr/bindings.lua.
+-- omarchy_default_bindings = false
+--
+-- Or disable only bindings for Omarchy's preinstalled apps/web apps while
+-- keeping core window-manager bindings:
+-- omarchy_preinstalled_bindings = false
+--
+-- Disable Omarchy's default touchpad gestures. Add your own in hypr/input.lua.
+-- omarchy_default_gestures = false
+
+-- Load Omarchy defaults.
+require("default.hypr.omarchy")
+
+-- Put your personal overrides in these files. They're loaded after Omarchy's
+-- defaults so package updates can improve the defaults without rewriting your
+-- ~/.config/hypr files.
+require("hypr.monitors")
+require("hypr.input")
+require("hypr.bindings")
+require("hypr.looknfeel")
+require("hypr.autostart")
+
+-- Toggle config flags dynamically.
+require("default.hypr.toggles")
+
+-- Add any other personal Hyprland configuration below.
+-- o.window("qemu", { workspace = "5" })
+
+-- Frosted-glass blur behind see-through windows (e.g. the Kitty terminal).
+-- Lives here (after the toggles) because the Try Omarchy VM's no-animations
+-- toggle forces blur off, and toggles load after looknfeel.lua.
+hl.config({
+  decoration = {
+    blur = {
+      enabled = true,
+      size = 6,
+      passes = 3,
+      new_optimizations = true,
+      xray = false,
+      noise = 0.01,
+      vibrancy = 0.2,
+      popups = true,
+    },
+  },
+})
+
+-- Smaller floating btop (Option + B). Default floating size is 875x600.
+-- Matches the tag too, so it is applied after the stock floating-window size rule.
+o.window({ tag = "floating-window", class = "org.omarchy.btop" }, { size = { 700, 460 } })
+
+-- Size of the fastfetch / About window (Option + U), fitted to the vine logo.
+o.window("org.omarchy.about", { size = { 780, 540 } })
+
+-- ─── Showcase layout (Option + J, see ~/.local/bin/showcase) ───────────────────
+-- Each pane is a Kitty window with class "showcase-<name>", floated to a fixed
+-- spot on workspace 9. Screen is 1710x1112 (logical), bar takes the top 38px.
+-- { x, y, width, height }
+local showcase = {
+  fastfetch = { 10, 48, 780, 540 },
+  afterglow = { 10, 598, 780, 504 },
+  lazyvim   = { 800, 48, 900, 1054 },
+}
+for name, g in pairs(showcase) do
+  o.window("showcase-" .. name, {
+    float = true,
+    workspace = "9",
+    size = { g[3], g[4] },
+    move = { tostring(g[1]), tostring(g[2]) },
+  })
+end
+
+-- Afterglow sound engine: the Spotify web player (Chrome web app) lives on a
+-- hidden special workspace. Peek at it with Option + Shift + Cmd + M.
+o.window("chrome-open.spotify.com__-Default", { workspace = "special:afterglow silent" })
