@@ -1,0 +1,367 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Wayland
+import Quickshell.Widgets
+import QtQuick.Effects
+import Quickshell.Services.Pipewire
+import Quickshell.Services.SystemTray
+import "RailLogic.js" as RailLogic
+import "Logic.js" as Logic
+
+PanelWindow {
+    id: line
+    readonly property real u: Theme.unit(screen)
+    readonly property string here: Desktop.showing[screen.name] ?? ""
+    readonly property var desks: RailLogic.workspaceNames(Hyprland.workspaces.values, screen.name, Desktop.occupied)
+    readonly property var lit: Desktop.windows.find(w => w.focused && w.workspace === line.here) ?? null
+    readonly property var player: Media.player
+    readonly property var audio: Pipewire.defaultAudioSink?.audio ?? null
+    property string tip: ""
+    property real tipX: 0
+    // MacBook notch (the VM doesn't know about it). Logical px; set notchWidth to 0 to disable.
+    readonly property real notchWidth: 210
+    readonly property real notchHeight: 38
+    readonly property real notchLeft: (line.width - notchWidth) / 2
+    readonly property real notchRight: (line.width + notchWidth) / 2
+    anchors {
+        left: true
+        right: true
+        top: true
+    }
+    implicitHeight: notchWidth > 0 ? notchHeight : 60 * u
+    color: "transparent"
+    WlrLayershell.namespace: "folio"
+    WlrLayershell.layer: WlrLayer.Bottom
+    PwObjectTracker {
+        objects: Pipewire.defaultAudioSink ? [Pipewire.defaultAudioSink] : []
+    }
+    onDesksChanged: {
+        Desktop.noteWaiting(Hyprland.workspaces.values.filter(w => w.urgent).map(w => w.name));
+        relayout();
+    }
+    onWidthChanged: relayout()
+    property var deskXs: []
+    function relayout(): void {
+        Qt.callLater(placeDesks);
+    }
+    function placeDesks(): void {
+        const widths = [];
+        for (let i = 0; i < deskItems.count; i++)
+            widths.push(deskItems.itemAt(i)?.width ?? 0);
+        const sp = deskRow.spacing, gap = deskRow.gap;
+        const span = list => list.reduce((a, b) => a + b, 0) + sp * Math.max(0, list.length - 1);
+        const xs = [];
+        const run = (from, list) => {
+            let x = from;
+            for (const w of list) {
+                xs.push(Math.round(x));
+                x += w + sp;
+            }
+        };
+        if (notchWidth <= 0) {
+            // Original folio behaviour: centered, kept clear of the focus label and status row.
+            const total = span(widths);
+            run(Math.max(who.x + who.width + gap, Math.min((width - total) / 2, status.x - gap - total)), widths);
+        } else {
+            // Fixed left boundary (a quarter of the screen) so desks don't hop across the notch
+            // every time the focused window's title changes length.
+            const leftLimit = Math.max(who.x + who.width + gap, width * 0.25);
+            const room = notchLeft - gap - leftLimit;
+            let k = 0;
+            while (k < widths.length && span(widths.slice(0, k + 1)) <= room)
+                k++;
+            run(notchLeft - gap - span(widths.slice(0, k)), widths.slice(0, k));
+            run(notchRight + gap, widths.slice(k));
+        }
+        deskXs = xs;
+    }
+
+    Row {
+        id: who
+        onWidthChanged: line.relayout()
+        x: 36 * line.u
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 14 * line.u
+        readonly property var words: line.lit ? Logic.inFocus(line.lit.app, line.lit.title) : ["", ""]
+        Small {
+            screen: line.screen
+            visible: text.length > 0
+            text: who.words[0]
+        }
+        Small {
+            screen: line.screen
+            lit: false
+            visible: text.length > 0
+            width: Math.min(implicitWidth, line.width * 0.14)
+            elide: Text.ElideRight
+            text: who.words[1]
+        }
+    }
+
+    // Notch-aware workspace strip: desks fill the space left of the notch (packed against it);
+    // once that's full, the rest continue right of the notch. Positions come from placeDesks().
+    Item {
+        id: deskRow
+        readonly property real gap: 48 * line.u
+        readonly property real spacing: 38 * line.u
+        x: 0
+        width: line.width
+        height: line.height
+        Repeater {
+            id: deskItems
+            model: line.desks
+            Item {
+                id: desk
+                required property string modelData
+                required property int index
+                readonly property bool current: modelData === line.here
+                x: line.deskXs[index] ?? 0
+                anchors.verticalCenter: parent.verticalCenter
+                onWidthChanged: line.relayout()
+                Component.onCompleted: line.relayout()
+                readonly property var entry: Hyprland.workspaces.values.find(w => w.name === modelData)
+                width: label.width
+                height: label.height
+                Row {
+                    id: label
+                    spacing: 6 * line.u
+                    Text {
+                        text: desk.modelData
+                        color: name.color
+                        font {
+                            family: Theme.mono
+                            pixelSize: 11
+                        }
+                    }
+                    Small {
+                        id: name
+                        screen: line.screen
+                        lit: desk.current || !!desk.entry?.urgent
+                        text: Logic.deskName(Desktop.windows, desk.modelData)
+                    }
+                    Rectangle {
+                        visible: !!desk.entry?.urgent
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 8 * line.u
+                        height: width
+                        radius: width / 2
+                        color: Theme.signal
+                        SequentialAnimation on opacity {
+                            running: !!desk.entry?.urgent
+                            loops: Animation.Infinite
+                            NumberAnimation {
+                                to: 0.25
+                                duration: 900
+                                easing.type: Easing.InOutSine
+                            }
+                            NumberAnimation {
+                                to: 1
+                                duration: 900
+                                easing.type: Easing.InOutSine
+                            }
+                        }
+                    }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    anchors.margins: -10 * line.u
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Hyprland.dispatch(Logic.goDesk(desk.modelData))
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        readonly property Item under: {
+            line.desks;
+            return deskItems.count > 0 ? deskItems.itemAt(line.desks.indexOf(line.here)) : null;
+        }
+        visible: under !== null
+        x: deskRow.x + (under ? under.x : 0)
+        y: deskRow.y + (under ? under.y + under.height : 0) + 3 * line.u
+        width: under ? under.width : 0
+        height: 1
+        color: Theme.fg
+        Behavior on x {
+            NumberAnimation {
+                duration: 220
+                easing.type: Easing.OutCubic
+            }
+        }
+        Behavior on width {
+            NumberAnimation {
+                duration: 220
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
+
+    Row {
+        id: status
+        onXChanged: line.relayout()
+        anchors {
+            right: parent.right
+            rightMargin: 36 * line.u
+            verticalCenter: parent.verticalCenter
+        }
+        spacing: 26 * line.u
+        Row {
+            visible: line.player !== null
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 10 * line.u
+            Small {
+                id: playWord
+                anchors.verticalCenter: parent.verticalCenter
+                screen: line.screen
+                lit: false
+                text: line.player?.isPlaying ? "playing" : "paused"
+            }
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 10 * line.u
+                height: width
+                radius: width / 2
+                color: line.player?.isPlaying ? Theme.fg : "transparent"
+                border {
+                    width: 1
+                    color: Theme.fg
+                }
+            }
+            Small {
+                anchors.baseline: playWord.baseline
+                screen: line.screen
+                link: true
+                width: Math.min(implicitWidth, 300 * line.u)
+                elide: Text.ElideRight
+                text: line.player?.trackTitle || line.player?.identity || ""
+                onPressed: event => {
+                    if (event.button === Qt.RightButton)
+                        line.player.next();
+                    else if (event.button === Qt.MiddleButton)
+                        line.player.previous();
+                    else
+                        line.player.togglePlaying();
+                }
+            }
+        }
+        Rectangle {
+            visible: SystemTray.items.values.length > 0
+            anchors.verticalCenter: parent.verticalCenter
+            width: icons.width + 20 * line.u
+            height: 38 * line.u
+            color: "transparent"
+            border {
+                width: 1
+                color: Theme.faint
+            }
+            Row {
+                id: icons
+                anchors.centerIn: parent
+                spacing: 6 * line.u
+                Repeater {
+                    model: SystemTray.items
+                    Item {
+                        id: tray
+                        required property var modelData
+                        readonly property bool open: ShellState.menuItem === modelData
+                        width: 30 * line.u
+                        height: 30 * line.u
+                        IconImage {
+                            id: picture
+                            anchors.centerIn: parent
+                            implicitSize: 22 * line.u
+                            source: tray.modelData.icon
+                            visible: false
+                        }
+                        MultiEffect {
+                            anchors.fill: picture
+                            source: picture
+                            saturation: over.containsMouse || tray.open ? 0 : -1
+                            opacity: over.containsMouse || tray.open ? 1 : 0.8
+                        }
+                        Rectangle {
+                            visible: tray.open
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: -1
+                            width: parent.width
+                            height: 1
+                            color: Theme.fg
+                        }
+                        MouseArea {
+                            id: over
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                            cursorShape: Qt.PointingHandCursor
+                            onEntered: line.tip = RailLogic.trayTip(tray.modelData), line.tipX = tray.mapToItem(null, tray.width / 2, 0).x
+                            onExited: line.tip = ""
+                            onClicked: event => {
+                                line.tip = "";
+                                if (event.button === Qt.MiddleButton) {
+                                    tray.modelData.secondaryActivate();
+                                } else if (event.button === Qt.LeftButton && !tray.modelData.onlyMenu) {
+                                    tray.modelData.activate();
+                                } else if (tray.modelData.hasMenu) {
+                                    ShellState.openMenu(tray.modelData, line.screen, tray.mapToItem(null, tray.width, 0).x);
+                                }
+                            }
+                            onWheel: event => tray.modelData.scroll(event.angleDelta.y, false)
+                        }
+                    }
+                }
+            }
+        }
+        Small {
+            anchors.verticalCenter: parent.verticalCenter
+            screen: line.screen
+            link: true
+            lit: !line.audio?.muted
+            text: line.audio ? (line.audio.muted ? "muted" : "vol " + Math.round(line.audio.volume * 100)) : "vol —"
+            onPressed: event => {
+                if (event.button === Qt.RightButton)
+                    Quickshell.execDetached(["pavucontrol"]);
+                else if (line.audio)
+                    line.audio.muted = !line.audio.muted;
+            }
+            property real turned: 0
+            onWheeled: event => {
+                if (!line.audio)
+                    return;
+                turned += event.angleDelta.y;
+                const notches = turned > 0 ? Math.floor(turned / 120) : Math.ceil(turned / 120);
+                if (notches === 0)
+                    return;
+                turned -= notches * 120;
+                line.audio.volume = Math.max(0, Math.min(1.5, Math.round(line.audio.volume * 100 + notches * 2) / 100));
+            }
+        }
+    }
+
+    PopupWindow {
+        anchor.window: line
+        anchor.rect.x: Math.round(Math.max(8, Math.min(line.width - implicitWidth - 8, line.tipX - implicitWidth / 2)))
+        anchor.rect.y: line.height
+        implicitWidth: Math.ceil(name.implicitWidth + 28 * line.u)
+        implicitHeight: Math.ceil(name.implicitHeight + 18 * line.u)
+        visible: line.tip.length > 0 && ShellState.menuItem === null
+        color: Theme.bg
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.bg
+            border {
+                width: 1
+                color: Theme.faint
+            }
+        }
+        Small {
+            id: name
+            anchors.centerIn: parent
+            screen: line.screen
+            text: line.tip
+        }
+    }
+}

@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# sync — copy the live config from this machine into the repo (live -> repo).
+# Run before committing. Never writes outside the repo.
+# The list of tracked paths lives here.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+# Whole directories (mirrored: files deleted live are deleted here too)
+dirs=(
+    .config/hypr
+    .config/quickshell/folio
+    .config/omarchy/themes/folio
+    .config/omarchy/hooks/theme-set.d
+    .local/share/fonts/folio
+)
+# Single files
+files=(
+    .config/kitty/kitty.conf
+    .local/bin/folio-sync
+    .local/bin/folio-view
+    .local/bin/folio-lock
+    .local/bin/notch-fullscreen-toggle
+    .local/bin/fastfetch-window
+    .local/bin/showcase
+)
+# Never copied: backups, folio's generated files (who.json has the city), Omarchy's sample hooks
+excludes=(
+    --exclude '*.bak.*'
+    --exclude 'colors.json'
+    --exclude 'who.json'
+    --exclude 'page.png'
+    --exclude '*.sample'
+    --exclude '10-owe-sync'
+)
+
+for d in "${dirs[@]}"; do
+    [[ -d $HOME/$d ]] || { echo "skip (missing): ~/$d" >&2; continue; }
+    mkdir -p "$d"
+    rsync -a --delete "${excludes[@]}" "$HOME/$d/" "$d/"
+done
+for f in "${files[@]}"; do
+    [[ -e $HOME/$f ]] || { echo "skip (missing): ~/$f" >&2; continue; }
+    mkdir -p "$(dirname "$f")"
+    cp -p "$HOME/$f" "$f"
+done
+
+git status --short
