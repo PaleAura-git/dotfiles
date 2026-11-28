@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # notes-desk [DIR] — the Obsidian desk (Super + Shift + O) on desk 3: two kitty
-# terminals stacked on the left, Obsidian on the right (the main window always
+# panes stacked on the left — folio-clock on top, folio-gif (the newest GIF in
+# ~/Pictures/folio/) below — and Obsidian on the right (the main window always
 # goes on the right) with about two thirds of the width. If the desk is already
 # set up, it just goes there; a missing terminal is reopened.
 # DIR defaults to the open Obsidian vault (~/.config/obsidian/obsidian.json),
@@ -40,6 +41,14 @@ wait_for() {
     return 1
 }
 
+# Each pane drops to a shell in DIR when its program quits (q / Esc, or no GIF yet).
+pane() {  # pane CLASS PROGRAM HINT
+    setsid -f kitty --class "$1" --directory "$dir" -e bash -c \
+        '"$1" || printf "\n  %s\n\n" "$2"; exec "${SHELL:-bash}"' _ "$2" "$3" >/dev/null 2>&1 </dev/null
+}
+clock() { pane notes-term "$HOME/.local/bin/folio-clock" "folio-clock stopped."; }
+gif()   { pane notes-term-2 "$HOME/.local/bin/folio-gif" "No GIF to play: drop one in ~/Pictures/folio/ and run folio-gif."; }
+
 focus() { hyprctl dispatch "hl.dsp.focus({ window = \"address:$(address_of "$1")\" })" >/dev/null; }
 
 if [[ -n $(address_of $obsidian_class) && -n $(address_of notes-term) && -n $(address_of notes-term-2) ]]; then
@@ -51,7 +60,7 @@ fi
 fresh=0
 if [[ -z $(address_of $obsidian_class) ]]; then
     fresh=1
-    [[ -n $(address_of notes-term) ]] || setsid -f kitty --class notes-term --directory "$dir" >/dev/null 2>&1 </dev/null
+    [[ -n $(address_of notes-term) ]] || clock
     wait_for notes-term
     setsid -f "$HOME/.local/bin/obsidian-app" >/dev/null 2>&1 </dev/null
     wait_for $obsidian_class
@@ -60,7 +69,7 @@ elif [[ -z $(address_of notes-term) ]]; then
     fresh=1
     # Split Obsidian, then swap so the terminal ends up on the left.
     focus $obsidian_class
-    setsid -f kitty --class notes-term --directory "$dir" >/dev/null 2>&1 </dev/null
+    clock
     wait_for notes-term
     sleep 0.3
     focus notes-term
@@ -69,10 +78,10 @@ elif [[ -z $(address_of notes-term) ]]; then
     sleep 0.2
 fi
 
-# Second terminal under the first.
+# GIF pane under the clock.
 if [[ -z $(address_of notes-term-2) ]]; then
     focus notes-term
-    setsid -f kitty --class notes-term-2 --directory "$dir" >/dev/null 2>&1 </dev/null
+    gif
     wait_for notes-term-2
     sleep 0.3
     # Is it beside the first terminal instead of under it? Stack them.
