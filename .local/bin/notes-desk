@@ -50,7 +50,7 @@ pane() {  # pane CLASS PROGRAM HINT   (extra kitty options in $kitty_opts)
 clock() { pane notes-term "$HOME/.local/bin/folio-clock" "folio-clock stopped."; }
 # The GIF is drawn in braille dots, one character per 2x4 dots: a tiny font packs
 # far more dots into the pane, so the picture gets that much more detail.
-gif()   { kitty_opts="-o font_size=4" pane notes-term-2 "$HOME/.local/bin/folio-gif" "No GIF to play: drop one in ~/Pictures/folio/ and run folio-gif."; }
+gif()   { kitty_opts="-o font_size=6" pane notes-term-2 "$HOME/.local/bin/folio-gif" "No GIF to play: drop one in ~/Pictures/folio/ and run folio-gif."; }
 
 focus() { hyprctl dispatch "hl.dsp.focus({ window = \"address:$(address_of "$1")\" })" >/dev/null; }
 
