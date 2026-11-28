@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""steam-folio-remap COLORS.TOML FILE.css... — print CSS that re-colours Steam in folio.
+
+Reads Steam's own stylesheets and prints, for every rule that sets a colour, the same
+selector with each colour swapped for its folio equivalent (marked !important):
+
+  * neutral and tinted colours (Steam's blues and blue-greys included) map by
+    brightness onto one warm folio ramp: dark_background → background → surface →
+    selection → muted → foreground
+  * clear reds map to folio's red
+  * alpha is kept; fully transparent colours and non-colour values are left alone
+
+So everything Steam paints keeps its light/dark structure but in the rice's palette.
+Images (game art, avatars) are untouched. @media/@supports/@layer blocks are kept,
+@keyframes and @font-face are skipped. Used by steam-folio-sync.
+"""
+import colorsys, re, sys, tomllib
+
+def load_palette(path):
+    try:
+        t = tomllib.load(open(path, "rb"))
+    except OSError:
+        t = {}
+    g = lambda k, d: t.get(k, d)
+    return {
+        "ramp": [g("dark_background", "#0a0a0b"), g("background", "#0d0d0e"),
+                 g("lighter_background", "#1c1b1a"), g("selection", "#343330"),
+                 g("muted", "#8b877d"), g("foreground", "#e6e1d5")],
+        "red": g("red", "#ff4a2b"),
+        "light": g("mode", "dark") == "light",
+    }
+
+def hex2rgb(h):
+    h = h.lstrip("#")
+    if len(h) in (3, 4):
+        h = "".join(ch * 2 for ch in h)
+    rgb = [int(h[i:i + 2], 16) for i in (0, 2, 4)]
+    a = int(h[6:8], 16) / 255 if len(h) == 8 else 1.0
+    return rgb, a
+
+NAMED = {"white": ([255, 255, 255], 1.0), "black": ([0, 0, 0], 1.0)}
+COLOR = re.compile(
+    r"#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{4}\b|#[0-9a-fA-F]{3}\b"
+    r"|rgba?\(\s*[\d.]+%?\s*[, ]\s*[\d.]+%?\s*[, ]\s*[\d.]+%?\s*(?:[,/]\s*[\d.]+%?\s*)?\)"
+    r"|\b(?:white|black)\b", re.I)
+
+def parse(tok):
+    t = tok.lower()
+    if t in NAMED:
+        return NAMED[t]
+    if t.startswith("#"):
+        return hex2rgb(t)
+    nums = re.findall(r"[\d.]+%?", t)
+    def ch(v):
+        return float(v[:-1]) * 2.55 if v.endswith("%") else float(v)
+    rgb = [ch(v) for v in nums[:3]]
+    a = 1.0
+    if len(nums) > 3:
+        v = nums[3]
+        a = float(v[:-1]) / 100 if v.endswith("%") else float(v)
+    return rgb, a
+
+def mix(a, b, t):
+    (ra, _), (rb, _) = hex2rgb(a), hex2rgb(b)
+    return [x + (y - x) * t for x, y in zip(ra, rb)]
+
+def make_mapper(pal):
+    ramp = pal["ramp"]
+    if pal["light"]:
+        ramp = list(reversed(ramp))
+    red = hex2rgb(pal["red"])[0]
+    fg_accent, bg_accent = pal["ramp"][-1], pal["ramp"][3]
+    cache = {}
+    def mapc(tok, role="bg"):
+        key = (tok, role)
+        if key in cache:
+            return cache[key]
+        rgb, a = parse(tok)
+        if a == 0:
+            out = tok
+        else:
+            r, g, b = (max(0, min(255, v)) / 255 for v in rgb)
+            h, l, s = colorsys.rgb_to_hls(r, g, b)
+            lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+            if s > 0.45 and (h < 0.05 or h > 0.93) and 0.25 < l < 0.8:
+                c = red                                   # a real red stays folio's red
+            elif s > 0.5 and 0.25 < l < 0.8:
+                # Steam's saturated accents (its blue, greens) mark active/selected/links:
+                # cream for text and borders, the selection grey behind text.
+                c = hex2rgb(fg_accent if role == "fg" else bg_accent)[0]
+            else:
+                # Steam's UI lives in the dark end; spread brightness so its several
+                # panel greys stay distinguishable on the folio ramp.
+                x = min(1.0, lum ** 0.75)
+                pos = x * (len(ramp) - 1)
+                k = min(int(pos), len(ramp) - 2)
+                c = mix(ramp[k], ramp[k + 1], pos - k)
+            r2, g2, b2 = (round(v) for v in c)
+            out = f"#{r2:02x}{g2:02x}{b2:02x}" if a >= 0.999 else f"rgba({r2},{g2},{b2},{round(a, 3)})"
+        cache[key] = out
+        return out
+    return mapc
+
+SKIP_AT = re.compile(r"@(?:-webkit-)?(keyframes|font-face|import|charset|namespace|property)", re.I)
+
+def strip_comments(css):
+    return re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+
+def blocks(css, i=0):
+    """Yield (prelude, body, is_at) for top-level blocks of css starting at i."""
+    n = len(css)
+    while i < n:
+        j = css.find("{", i)
+        if j < 0:
+            return
+        semi = css.find(";", i)
+        if 0 <= semi < j and css[i:semi].strip().startswith("@"):
+            i = semi + 1                                  # @import x; etc.
+            continue
+        depth, k = 1, j + 1
+        while k < n and depth:
+            if css[k] == "{":
+                depth += 1
+            elif css[k] == "}":
+                depth -= 1
+            k += 1
+        yield css[i:j].strip(), css[j + 1:k - 1], css[i:j].strip().startswith("@")
+        i = k
+
+def split_decls(body):
+    out, cur, depth = [], [], 0
+    for ch in body:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == ";" and depth == 0:
+            out.append("".join(cur)); cur = []
+        else:
+            cur.append(ch)
+    if "".join(cur).strip():
+        out.append("".join(cur))
+    return out
+
+def remap_css(css, mapc):
+    out = []
+    for prelude, body, is_at in blocks(strip_comments(css)):
+        if is_at:
+            if SKIP_AT.match(prelude):
+                continue
+            inner = remap_css(body, mapc)
+            if inner.strip():
+                out.append(f"{prelude}{{{inner}}}")
+            continue
+        # Millennium injects theme CSS through a JavaScript template string: a backtick,
+        # "${" or a backslash in a selector breaks the whole theme. Those selectors are a
+        # handful of escaped on-screen-keyboard classes; skip them (and non-ASCII ones).
+        if any(ch in prelude for ch in "`$\\'") or not prelude.isascii():
+            continue
+        decls = []
+        for d in split_decls(body):
+            if ":" not in d:
+                continue
+            prop, val = d.split(":", 1)
+            prop, val = prop.strip(), val.strip()
+            if not prop or "url(" in val.lower():
+                continue
+            # Same injection rule for values; also drops old IE "filter: progid:..." gradients.
+            if any(ch in val for ch in "`$\\'") or not val.isascii():
+                continue
+            val = re.sub(r"\s*!important\s*$", "", val, flags=re.I)
+            if not COLOR.search(val):
+                continue
+            if "%" in val:
+                # Millennium URL-decodes store/community CSS before injecting it, and a
+                # bare "%" (gradient stops, percentages) makes that fail for the whole
+                # file. Folio is flat anyway: a gradient becomes one solid colour (its
+                # darkest stop); anything else with a "%" is left to Steam.
+                if "gradient" in val.lower() and prop.lower().startswith("background"):
+                    stops = [mapc(m.group(0), "bg") for m in COLOR.finditer(val)]
+                    solid = [c for c in stops if not c.startswith("rgba")] or stops
+                    if not solid:
+                        continue
+                    def lum(c):
+                        rgb, _ = parse(c) if c.startswith("rgba") else hex2rgb(c)
+                        return sum(rgb)
+                    prop, val = "background", min(solid, key=lum)
+                else:
+                    continue
+            role = "bg" if re.match(r"(--.*(bg|background)|background|box-shadow)", prop, re.I) else "fg"
+            new = COLOR.sub(lambda m: mapc(m.group(0), role), val)
+            if prop.lower() in ("box-shadow", "text-shadow") and not prop.startswith("--"):
+                new = "none"                              # folio is flat
+            decls.append(f"{prop}:{new} !important")
+        if decls:
+            out.append(f"{prelude}{{{';'.join(decls)}}}")
+    return "\n".join(out)
+
+KEEP_PROP = re.compile(r"\s*(background(-color)?|color|border(-[a-z]+)?-color)\s*:", re.I)
+
+def budgeted(css_text, budget):
+    """Compact remapped CSS to at most `budget` bytes, most useful rules first.
+
+    Millennium rejects store/community CSS above a few tens of KB, so for those pages
+    keep only colour/background/border-colour declarations, merge selectors that end
+    up with identical declarations, and fill the budget favouring backgrounds (they
+    cover the most area) and short, generic selectors (they match the most elements).
+    """
+    s = re.sub(r"/\*.*?\*/", "", css_text, flags=re.S)
+    groups, seen = {}, set()
+    for m in re.finditer(r"([^{}@]+)\{([^{}]*)\}", s):      # top-level rules only
+        sel, body = m.group(1).strip(), m.group(2).strip()
+        decls = ";".join(d.strip() for d in body.split(";") if KEEP_PROP.match(d))
+        if sel and decls:
+            for one in sel.split(","):
+                one = " ".join(one.split())
+                # real selectors only (not keyframe stops like "43"); body/html are left
+                # to the hand-written rules; the first rule for a selector wins, so the
+                # store's own sheets (passed first) beat community ones.
+                if not one or not re.match(r"[.#a-zA-Z*:\[]", one) or one in ("body", "html") \
+                        or one.startswith(("body.", "html.")) and " " not in one or one in seen:
+                    continue
+                seen.add(one)
+                groups.setdefault(decls, []).append(one)
+    weight = lambda decls: 3 if "background" in decls else 1
+    cand = sorted(((weight(d) / (len(sel) + 8), sel, d) for d, sels in groups.items() for sel in sels),
+                  reverse=True)
+    chosen, size = {}, 0
+    for _, sel, d in cand:
+        extra = len(sel) + 1 + (0 if d in chosen else len(d) + 2)
+        if size + extra > budget:
+            continue
+        chosen.setdefault(d, []).append(sel)
+        size += extra
+    return "".join(f"{','.join(sels)}{{{d}}}" for d, sels in chosen.items())
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--budget=")]
+    budget = next((int(a.split("=", 1)[1]) for a in sys.argv[1:] if a.startswith("--budget=")), None)
+    if len(args) < 2:
+        sys.exit(__doc__)
+    mapc = make_mapper(load_palette(args[0]))
+    if budget is not None:
+        css = "\n".join(remap_css(open(p, errors="replace").read(), mapc) for p in args[1:]
+                        if not p.endswith(".css") or __import__("os").path.exists(p))
+        print(budgeted(css, budget))
+        return
+    for path in args[1:]:
+        try:
+            css = open(path, errors="replace").read()
+        except OSError as e:
+            print(f"/* skipped {path}: {e} */"); continue
+        print(f"/* -- re-coloured from {path} -- */")
+        print(remap_css(css, mapc))
+
+if __name__ == "__main__":
+    main()
