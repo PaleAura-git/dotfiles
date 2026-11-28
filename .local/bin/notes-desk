@@ -42,12 +42,15 @@ wait_for() {
 }
 
 # Each pane drops to a shell in DIR when its program quits (q / Esc, or no GIF yet).
-pane() {  # pane CLASS PROGRAM HINT
-    setsid -f kitty --class "$1" --directory "$dir" -e bash -c \
+pane() {  # pane CLASS PROGRAM HINT   (extra kitty options in $kitty_opts)
+    # shellcheck disable=SC2086
+    setsid -f kitty --class "$1" --directory "$dir" ${kitty_opts:-} -e bash -c \
         '"$1" || printf "\n  %s\n\n" "$2"; exec "${SHELL:-bash}"' _ "$2" "$3" >/dev/null 2>&1 </dev/null
 }
 clock() { pane notes-term "$HOME/.local/bin/folio-clock" "folio-clock stopped."; }
-gif()   { pane notes-term-2 "$HOME/.local/bin/folio-gif" "No GIF to play: drop one in ~/Pictures/folio/ and run folio-gif."; }
+# The GIF is drawn in braille dots, one character per 2x4 dots: a tiny font packs
+# far more dots into the pane, so the picture gets that much more detail.
+gif()   { kitty_opts="-o font_size=4" pane notes-term-2 "$HOME/.local/bin/folio-gif" "No GIF to play: drop one in ~/Pictures/folio/ and run folio-gif."; }
 
 focus() { hyprctl dispatch "hl.dsp.focus({ window = \"address:$(address_of "$1")\" })" >/dev/null; }
 
