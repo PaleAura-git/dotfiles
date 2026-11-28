@@ -89,8 +89,7 @@ html, body, #root, #popup_target {{ background: {bg} !important; color: {fg} !im
   background-image: none !important;
 }}
 [class*="titlebar" i], [class*="TitleBar"], [class*="Titlebar"],
-[class*="SuperNav"], [class*="supernav" i], [class*="TopBar"], [class*="BottomBar"],
-[class*="Header"]:not([class*="Image"]):not([class*="Art"]) {{
+[class*="SuperNav"], [class*="supernav" i], [class*="TopBar"], [class*="BottomBar"] {{
   background: {bg} !important; background-image: none !important;
   border-color: {surface_alt} !important;
 }}
