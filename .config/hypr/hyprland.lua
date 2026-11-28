@@ -64,6 +64,12 @@ o.window("showcase-.*", { float = true, workspace = "9" })
 -- hidden special workspace. Peek at it with Super + Shift + Alt + M.
 o.window("chrome-open.spotify.com__-Default", { workspace = "special:afterglow silent" })
 
+-- The desk panes are kitty windows with their own classes, which Omarchy's terminal
+-- tag (default/hypr/apps/terminals.lua) doesn't match. Tag them, so Alt + C / V paste
+-- the terminal way (Ctrl + Shift + C / V) and they look like the other terminals.
+o.window("(home-term|home-fetch|notes-term|notes-term-2|code-term|code-editor|code-git|code-contrib|fun-menu|showcase-.*)",
+  { tag = "+terminal" })
+
 -- Home desk (~/.local/bin/home-desk): Afterglow over fastfetch on the left, kitty on the right (50/50), desk 1.
 -- Afterglow keeps Omarchy's app id, so Super + M focuses this pane.
 o.window("home-fetch", { workspace = "1" })
@@ -98,5 +104,8 @@ o.window("chrome-discord.com__channels_@me-Default", { workspace = "6" })
 -- Games desk: Steam and everything it launches live on desk 7.
 -- Games run through Proton get the class steam_app_<id>; gamescope wraps a game when used.
 o.window("steam", { workspace = "7" })
+-- Omarchy floats every Steam window at 1100x700 (default/hypr/apps/steam.lua). Tile the
+-- main window so it fills the desk; Friends List and dialogs still float.
+o.window({ class = "^steam$", title = "^Steam$" }, { float = false })
 o.window("steam_app_.*", { workspace = "7" })
 o.window("gamescope", { workspace = "7" })
