@@ -84,6 +84,8 @@ def make_mapper(pal):
             lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
             if s > 0.45 and (h < 0.05 or h > 0.93) and 0.25 < l < 0.8:
                 c = red                                   # a real red stays folio's red
+            elif s > 0.5 and 0.25 < l < 0.8 and role == "mark":
+                c = red                                   # folio's red marks "you are here"
             elif s > 0.5 and 0.25 < l < 0.8:
                 # Steam's saturated accents (its blue, greens) mark active/selected/links:
                 # cream for text and borders, the selection grey behind text.
@@ -101,6 +103,7 @@ def make_mapper(pal):
         return out
     return mapc
 
+MARK_SEL = re.compile(r"(Active|Selected|Current|[_-]active|[_-]selected|\.active|\.selected|\.current)\b")
 SKIP_AT = re.compile(r"@(?:-webkit-)?(keyframes|font-face|import|charset|namespace|property)", re.I)
 
 def strip_comments(css):
@@ -157,8 +160,12 @@ def remap_css(css, mapc):
         # handful of escaped on-screen-keyboard classes; skip them (and non-ASCII ones).
         if any(ch in prelude for ch in "`$\\'") or not prelude.isascii():
             continue
+        all_decls = split_decls(body)
+        # a "one-sided" line means the rule draws exactly one side border
+        sides = sum(1 for d in all_decls if re.match(
+            r"\s*border-(bottom|left|top|right|inline-start|inline-end|block-start|block-end)(-color)?\s*:", d, re.I))
         decls = []
-        for d in split_decls(body):
+        for d in all_decls:
             if ":" not in d:
                 continue
             prop, val = d.split(":", 1)
@@ -188,6 +195,15 @@ def remap_css(css, mapc):
                 else:
                     continue
             role = "bg" if re.match(r"(--.*(bg|background)|background|box-shadow)", prop, re.I) else "fg"
+            # Red, sparingly, like the rest of the rice: only for the small marks that say
+            # "this one is active" (a border or a ::before/::after bar on an active,
+            # selected or current item), never for areas or text.
+            # Steam draws "active" as a one-sided line in its accent (a tab underline, a
+            # sidebar marker) or a small ::before/::after bar: those become red.
+            one_sided = sides == 1 and re.match(r"border-(bottom|left|top|inline-start|block-end)(-color)?$", prop, re.I)
+            pseudo_bar = role == "bg" and re.search(r"::?(after|before)", prelude)
+            if one_sided or pseudo_bar or (MARK_SEL.search(prelude) and re.match(r"border", prop, re.I)):
+                role = "mark"
             new = COLOR.sub(lambda m: mapc(m.group(0), role), val)
             if prop.lower() in ("box-shadow", "text-shadow") and not prop.startswith("--"):
                 new = "none"                              # folio is flat

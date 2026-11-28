@@ -135,6 +135,7 @@ css = """/* ==UserStyle==
     --button-secondary-background-hover: {surface_alt} !important;
     --button-secondary-text: {fg} !important;
     --mention-foreground: {fg} !important;
+    --info-warning-foreground: {red} !important;
     --mention-background: {surface_alt} !important;
     --status-danger: {red} !important;
     --status-positive: {green} !important;
@@ -167,6 +168,14 @@ css = """/* ==UserStyle==
   /* filled brand buttons and the home (Discord logo) button: folio grey, cream text */
   button[class*="colorBrand"], [class*="lookFilled"][class*="colorBrand"], button[class*="brand_"] {{
     background: {surface_alt} !important; color: {fg} !important;
+  }}
+  /* folio red, sparingly: only the marks that say "you are here" / "this is for you" */
+  /* the little bar beside the current / unread server (Discord: span.item__xxx in the
+     server list) and the unread marker beside channels */
+  [data-list-id="guildsnav"] [class*="item_"]:not([class*="Item"]) {{ background-color: {red} !important; }}
+  [class*="unreadPill"] {{ background-color: {red} !important; }}
+  [class*="mentioned"]::before, [class*="mentioned"] [class*="mentionBar"] {{
+    background: {red} !important;                                                 /* messages that mention you */
   }}
   [data-list-item-id="guildsnav___home"] [class*="childWrapper"] {{
     background: {surface_alt} !important; color: {fg} !important;
