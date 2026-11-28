@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""darkflash-lcd — show a GIF (or image) on the darkFlash DN240S/DN360S pump LCD.
+
+The pump's 2.1" 480x480 screen (USB "YCZKit DNPro-001-2.1", 264a:233d) is a USB serial
+(CDC-ACM) device with no storage of its own: something has to keep streaming frames to
+it, as darkFlash's Windows app does. This is a small Linux replacement for that part.
+
+  darkflash-lcd                 play the newest GIF/image in ~/Pictures/lcd/
+  darkflash-lcd play FILE       play FILE (GIF, PNG, JPG, WEBP...)
+  darkflash-lcd handshake       just say hello to the screen and print its reply
+
+Frames are made once with ImageMagick (480x480, cover-cropped, JPEG) and cached in
+~/.cache/darkflash-lcd/. Runs until stopped; reconnects if the screen goes away.
+Needs read/write access to the port (the "uucp" group).
+
+Protocol (worked out from how the official app talks to the screen):
+  every packet starts with 0x64 0x67
+  handshake: 64 bytes, byte 3 = 64 (length), byte 4 = 0 (command), byte 63 = 0x0A
+  image:     64-byte header + JPEG + 2-byte checksum; total = 66 + len(JPEG)
+             header: byte 4 = 6 (command), bytes 5-8 = len(JPEG) big-endian,
+                     total length big-endian split over bytes 2, 3, 18, 19
+             checksum: 16-bit sum of every byte before it, big-endian
+  the screen answers with 64-byte packets starting 0x64 0x67
+"""
+import glob, hashlib, os, select, subprocess, sys, termios, time
+
+SIZE = 480
+PORT_GLOB = "/dev/serial/by-id/usb-YCZKit_DNPro*"
+LCD_DIR = os.path.expanduser("~/Pictures/lcd")
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "darkflash-lcd")
+QUALITY = 85
+MIN_DELAY = 0.02                      # seconds; GIFs with 0 delay would otherwise spin
+
+def log(msg):
+    print(f"darkflash-lcd: {msg}", file=sys.stderr, flush=True)
+
+# ── frames ────────────────────────────────────────────────────────────────────
+def frames_for(path):
+    """Return [(jpeg_bytes, delay_seconds), ...] for an image, cached on disk."""
+    st = os.stat(path)
+    key = hashlib.sha1(f"{os.path.abspath(path)}|{st.st_size}|{st.st_mtime_ns}|{SIZE}|{QUALITY}".encode()).hexdigest()[:16]
+    d = os.path.join(CACHE, key)
+    if not os.path.isfile(os.path.join(d, "delays")):
+        os.makedirs(d, exist_ok=True)
+        log(f"preparing frames for {os.path.basename(path)} ...")
+        subprocess.run(
+            ["magick", path, "-coalesce", "-resize", f"{SIZE}x{SIZE}^", "-gravity", "center",
+             "-extent", f"{SIZE}x{SIZE}", "-strip", "-quality", str(QUALITY),
+             os.path.join(d, "f%05d.jpg")], check=True)
+        out = subprocess.run(["magick", "identify", "-format", "%T\n", path],
+                             capture_output=True, text=True, check=True).stdout
+        with open(os.path.join(d, "delays"), "w") as fh:
+            fh.write(out)
+    delays = [int(x) / 100 for x in open(os.path.join(d, "delays")).read().split()] or [1.0]
+    files = sorted(glob.glob(os.path.join(d, "f*.jpg")))
+    if not files:
+        raise RuntimeError("no frames produced")
+    return [(open(f, "rb").read(), max(MIN_DELAY, delays[i] if i < len(delays) else delays[-1]))
+            for i, f in enumerate(files)]
+
+def newest_in_dir():
+    exts = (".gif", ".png", ".jpg", ".jpeg", ".webp", ".bmp")
+    files = [f for f in glob.glob(os.path.join(LCD_DIR, "*")) if f.lower().endswith(exts)]
+    return max(files, key=os.path.getmtime) if files else None
+
+# ── packets ───────────────────────────────────────────────────────────────────
+def handshake_packet():
+    p = bytearray(64)
+    p[0], p[1], p[3], p[4], p[63] = 0x64, 0x67, 64, 0, 0x0A
+    return bytes(p)
+
+def image_packet(jpeg):
+    n = len(jpeg)
+    total = 66 + n
+    p = bytearray(total)
+    p[0], p[1] = 0x64, 0x67
+    p[2], p[3] = (total >> 24) & 0xFF, (total >> 16) & 0xFF
+    p[18], p[19] = (total >> 8) & 0xFF, total & 0xFF
+    p[4] = 6
+    p[5], p[6], p[7], p[8] = (n >> 24) & 0xFF, (n >> 16) & 0xFF, (n >> 8) & 0xFF, n & 0xFF
+    p[64:64 + n] = jpeg
+    s = sum(p[:total - 2]) & 0xFFFF
+    p[total - 2], p[total - 1] = s >> 8, s & 0xFF
+    return bytes(p)
+
+# ── port ──────────────────────────────────────────────────────────────────────
+class Screen:
+    def __init__(self, port):
+        self.fd = os.open(port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+        a = termios.tcgetattr(self.fd)
+        a[0] = a[1] = a[3] = 0                                   # raw
+        a[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
+        a[4] = a[5] = termios.B115200                            # ignored by CDC-ACM, set anyway
+        termios.tcsetattr(self.fd, termios.TCSANOW, a)
+        termios.tcflush(self.fd, termios.TCIOFLUSH)
+
+    def write(self, data, timeout=3.0):
+        view, end = memoryview(data), time.time() + timeout
+        while view:
+            if time.time() > end:
+                raise TimeoutError("write timed out")
+            _, w, _ = select.select([], [self.fd], [], 0.2)
+            if w:
+                try:
+                    view = view[os.write(self.fd, view):]
+                except BlockingIOError:
+                    pass
+
+    def read(self, wait=0.0):
+        out, end = b"", time.time() + wait
+        while True:
+            r, _, _ = select.select([self.fd], [], [], max(0.0, end - time.time()) if wait else 0)
+            if not r:
+                return out
+            try:
+                chunk = os.read(self.fd, 4096)
+            except BlockingIOError:
+                return out
+            if not chunk:
+                return out
+            out += chunk
+
+    def close(self):
+        try:
+            os.close(self.fd)
+        except OSError:
+            pass
+
+def find_port():
+    ports = glob.glob(PORT_GLOB)
+    return ports[0] if ports else None
+
+def connect():
+    port = find_port()
+    if not port:
+        raise FileNotFoundError("screen not found (is the pump's USB cable connected?)")
+    s = Screen(port)
+    for _ in range(5):
+        s.write(handshake_packet())
+        reply = s.read(wait=1.0)
+        if reply.startswith(b"\x64\x67") or b"\x64\x67" in reply:
+            return s, reply
+    return s, b""                                               # some firmwares stay quiet: try anyway
+
+# ── commands ──────────────────────────────────────────────────────────────────
+def cmd_handshake():
+    s, reply = connect()
+    print(f"port: {find_port()}")
+    print(f"reply ({len(reply)} bytes): {reply[:64].hex(' ') if reply else '(none)'}")
+    s.close()
+
+def cmd_play(path):
+    frames = frames_for(path)
+    packets = [(image_packet(j), d) for j, d in frames]
+    log(f"{os.path.basename(path)}: {len(packets)} frame(s)")
+    backoff = 1
+    while True:
+        try:
+            s, reply = connect()
+            log("connected" + ("" if reply else " (no handshake reply)"))
+            backoff = 1
+            nxt = time.monotonic()
+            while True:
+                for pkt, delay in packets:
+                    s.write(pkt)
+                    s.read()                                     # drain acks so the buffer never fills
+                    nxt += delay
+                    pause = nxt - time.monotonic()
+                    if pause > 0:
+                        time.sleep(pause)
+                    else:
+                        nxt = time.monotonic()                   # running late: don't try to catch up
+                if len(packets) == 1:
+                    time.sleep(1.0)                              # still image: refresh once a second
+        except (OSError, TimeoutError, FileNotFoundError) as e:
+            log(f"{e}; retrying in {backoff}s")
+            try:
+                s.close()
+            except NameError:
+                pass
+            time.sleep(backoff)
+            backoff = min(backoff * 2, 30)
+
+def main():
+    args = sys.argv[1:]
+    if args[:1] == ["handshake"]:
+        return cmd_handshake()
+    if args[:1] == ["play"] and len(args) == 2:
+        return cmd_play(args[1])
+    if not args:
+        f = newest_in_dir()
+        if not f:
+            sys.exit(f"darkflash-lcd: put a GIF in {LCD_DIR}/ or run: darkflash-lcd play FILE")
+        return cmd_play(f)
+    sys.exit(__doc__)
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass

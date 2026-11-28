@@ -14,6 +14,9 @@ o.exec_on_start("$HOME/.local/bin/open-desks --login")
 -- lights; all #FF3300). Controllers don't keep colours across a reboot. The short wait lets USB/I2C settle.
 o.exec_on_start("sh -c 'sleep 5; openrgb --profile folio'")
 
+-- Pump LCD (darkFlash DN240S): it has no storage, so keep streaming the newest file in ~/Pictures/lcd/.
+o.exec_on_start("$HOME/.local/bin/darkflash-lcd")
+
 -- cliphist: clipboard history for folio's launcher (Alt + Space, then Tab).
 o.exec_on_start("wl-paste --type text --watch cliphist store")
 o.exec_on_start("wl-paste --type image --watch cliphist store")

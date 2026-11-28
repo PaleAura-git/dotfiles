@@ -35,6 +35,7 @@ files=(
     .local/bin/spotify-engine
     .local/bin/desk-arrange
     .local/bin/open-desks
+    .local/bin/darkflash-lcd
     .local/bin/steam-folio-sync
     .local/bin/steam-folio-remap
     .local/bin/discord-folio-sync
