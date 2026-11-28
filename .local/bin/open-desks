@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# open-desks — set up every desk, one after another, and finish on desk 1.
+# Started at login from autostart.lua; safe to run any time: each desk script
+# only reopens what is missing and leaves open windows alone.
+#   2 Zen · 3 Obsidian · 4 Vim · 5 Off · 6 Discord · 1 Home
+# (7 Steam fills itself when Steam or a game starts.)
+set -uo pipefail
+
+bin=$HOME/.local/bin
+
+# At login, give the session (folio, portals, the hidden Spotify player) a moment.
+[[ ${1:-} == --login ]] && sleep 3
+
+# Desk 2: Zen (pinned there by its window rule). Only start it if it isn't open.
+if ! hyprctl clients -j | python3 -I -c '
+import json, sys
+sys.exit(0 if any(c["class"] == "zen" for c in json.load(sys.stdin)) else 1)'; then
+    hyprctl dispatch 'hl.dsp.focus({ workspace = "2" })' >/dev/null
+    setsid -f omarchy-launch-browser >/dev/null 2>&1 </dev/null
+    sleep 2
+fi
+
+for desk in notes-desk code-desk fun-desk discord-desk home-desk; do
+    "$bin/$desk" || echo "open-desks: $desk failed" >&2
+    sleep 1
+done
+
+hyprctl dispatch 'hl.dsp.focus({ workspace = "1" })' >/dev/null
