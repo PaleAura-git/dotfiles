@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# spotify-engine — Afterglow's sound engine: the Spotify web player as a Google
+# Chrome web app. hyprland.lua sends its window (class
+# chrome-open.spotify.com__-Default) to the hidden special:afterglow workspace;
+# peek at it with Super + Shift + Alt + M.
+# Always Chrome, whatever the default browser is (Zen can't run web apps, and
+# Omarchy's web-app launcher would fall back to Chromium, which has no Spotify login).
+# Started at login (autostart.lua) and by Afterglow (engine_command); does nothing
+# if the player is already running.
+set -euo pipefail
+
+class=chrome-open.spotify.com__-Default
+if hyprctl clients -j | python3 -I -c '
+import json, sys
+sys.exit(0 if any(c["class"] == sys.argv[1] for c in json.load(sys.stdin)) else 1)' "$class"; then
+    exit 0
+fi
+
+exec setsid uwsm-app -- /usr/bin/google-chrome-stable --app=https://open.spotify.com/ \
+    --autoplay-policy=no-user-gesture-required "$@" >/dev/null 2>&1 </dev/null
