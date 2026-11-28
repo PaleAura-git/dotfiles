@@ -4,9 +4,11 @@
 A still, text-only list: nothing moves until you press a key.
   ↑ ↓ / j k   choose        ↵ / l   open        1 – 4   open that one
   In Local:   esc / h       back to the platforms
+  Mouse:      click opens   wheel chooses   right-click goes back
 Local lists videos in ~/Videos (newest first) and plays the chosen one in mpv.
 """
 import curses
+import sys
 import json
 import os
 import subprocess
@@ -71,6 +73,45 @@ def main(scr):
     last_poll = time.monotonic()
     scr.timeout(2000)           # wake now and then to notice what's showing
 
+    # Mouse: turn on SGR reporting ourselves and read the reports straight from the
+    # input. ncurses' own mouse layer merges clicks into double clicks and drops
+    # some (a click right after another click or a wheel turn never arrived).
+    sys.stdout.write("\033[?1000h\033[?1006h")
+    sys.stdout.flush()
+
+    def read_sgr():
+        """After an ESC: the rest of an SGR mouse report as (button, row, released),
+        or None if it was a plain Escape (anything read is put back)."""
+        scr.nodelay(True)
+        try:
+            c1 = scr.getch()
+            if c1 != ord("["):
+                if c1 != -1:
+                    curses.ungetch(c1)
+                return None
+            c2 = scr.getch()
+            if c2 != ord("<"):
+                if c2 != -1:
+                    curses.ungetch(c2)
+                curses.ungetch(c1)
+                return None
+            body = ""
+            for _ in range(24):
+                c = scr.getch()
+                if c in (ord("M"), ord("m")):
+                    b, _, y = (int(v) for v in body.split(";"))
+                    return b, y - 1, c == ord("m")
+                if c == -1:
+                    break
+                body += chr(c)
+            return "junk"
+        except ValueError:
+            return "junk"
+        finally:
+            scr.timeout(2000)
+
+    back_row = None             # screen row of the "esc back" hint, for clicks
+
     while True:
         h, w = scr.getmaxyx()
         scr.erase()
@@ -104,6 +145,7 @@ def main(scr):
                     put(3 + i, 3, "▸" if j == sel else " ", red)
                     put(3 + i, 5, os.path.relpath(p, VIDEOS), 0)
             put(h - 2, 3, "↑↓ choose   ↵ play   esc back", dim)
+        back_row = h - 2 if mode == "local" else None
         scr.refresh()
 
         k = scr.getch()
@@ -113,6 +155,39 @@ def main(scr):
             continue
 
         n = len(PLATFORMS) if mode == "platforms" else len(files)
+
+        if k == 27:
+            m = read_sgr()
+            if m == "junk":
+                continue
+            if m is not None:
+                b, my, released = m
+                if released or b & 32:              # releases and drags: nothing to do
+                    continue
+                if b in (64, 65):                   # wheel
+                    if n:
+                        sel = (sel + (1 if b == 65 else -1)) % n
+                    continue
+                if b == 2:
+                    k = 27                          # right-click: back (in Local)
+                elif b == 0:
+                    hit = None
+                    if mode == "platforms":
+                        if my >= 3 and (my - 3) % 2 == 0 and (my - 3) // 2 < len(PLATFORMS):
+                            hit = (my - 3) // 2
+                    elif my == back_row:
+                        hit = "back"
+                    elif files and 3 <= my < 3 + max(1, h - 6) and top + my - 3 < len(files):
+                        hit = top + my - 3
+                    if hit == "back":
+                        k = 27
+                    elif hit is not None:
+                        sel, k = hit, 10            # click a row: choose it and open it
+                    else:
+                        continue
+                else:
+                    continue
+
         if k in (curses.KEY_UP, ord("k")) and n:
             sel = (sel - 1) % n
         elif k in (curses.KEY_DOWN, ord("j")) and n:
@@ -141,4 +216,8 @@ def main(scr):
 
 if __name__ == "__main__":
     os.environ.setdefault("ESCDELAY", "25")
-    curses.wrapper(main)
+    try:
+        curses.wrapper(main)
+    finally:
+        sys.stdout.write("\033[?1006l\033[?1000l")   # mouse reporting off again
+        sys.stdout.flush()
