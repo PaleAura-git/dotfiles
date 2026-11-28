@@ -35,6 +35,7 @@ files=(
     .local/bin/spotify-engine
     .local/bin/desk-arrange
     .local/bin/open-desks
+    .local/bin/steam-folio-sync
     .local/bin/fun-desk
     .local/bin/fun-menu
     .local/bin/discord-desk
