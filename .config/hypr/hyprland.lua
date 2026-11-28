@@ -64,6 +64,11 @@ o.window("showcase-.*", { float = true, workspace = "9" })
 -- hidden special workspace. Peek at it with Super + Shift + Alt + M.
 o.window("chrome-open.spotify.com__-Default", { workspace = "special:afterglow silent" })
 
+-- Obsidian desk (Super + Shift + O, ~/.local/bin/notes-desk): Obsidian and two terminals live on desk 3.
+o.window("md.obsidian.Obsidian", { workspace = "3" })
+o.window("notes-term", { workspace = "3" })
+o.window("notes-term-2", { workspace = "3" })
+
 -- Coding desk (Super + E, ~/.local/bin/code-desk): Neovim and its terminal live on desk 4.
 o.window("code-editor", { workspace = "4" })
 o.window("code-term", { workspace = "4" })

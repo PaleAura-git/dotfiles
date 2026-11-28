@@ -30,6 +30,7 @@ files=(
     .local/bin/folio-clock
     .local/bin/folio-gif
     .local/bin/code-desk
+    .local/bin/notes-desk
     .local/bin/fun-desk
     .local/bin/fun-menu
     .local/bin/discord-desk

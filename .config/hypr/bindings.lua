@@ -114,6 +114,10 @@ end
 -- Idle and suspend still lock with Omarchy's lock.
 o.rebind("SUPER + CTRL + L", "Lock system", "$HOME/.local/bin/folio-lock")
 
+-- Super + Shift + O: Obsidian desk — Obsidian + two terminals on desk 3 (~/.local/bin/notes-desk).
+-- (was: Omarchy's plain Obsidian launcher)
+o.rebind("SUPER + SHIFT + O", "Obsidian desk", "$HOME/.local/bin/notes-desk")
+
 -- Super + E: coding desk — Neovim + a terminal on desk 4 (~/.local/bin/code-desk).
 o.bind("SUPER + E", "Coding desk", "$HOME/.local/bin/code-desk")
 

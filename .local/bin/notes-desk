@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# notes-desk [DIR] — the Obsidian desk (Super + Shift + O) on desk 3: two kitty
+# terminals stacked on the left, Obsidian on the right (the main window always
+# goes on the right) with about two thirds of the width. If the desk is already
+# set up, it just goes there; a missing terminal is reopened.
+# DIR defaults to the open Obsidian vault (~/.config/obsidian/obsidian.json),
+# else ~/Projects.
+set -euo pipefail
+
+desk=3
+share=0.66                      # Obsidian's share of the width
+obsidian_class=md.obsidian.Obsidian
+
+dir=${1:-$(python3 -I -c '
+import json, os, sys
+try:
+    vaults = json.load(open(os.path.expanduser("~/.config/obsidian/obsidian.json")))["vaults"].values()
+except Exception:
+    sys.exit()
+for v in sorted(vaults, key=lambda v: (not v.get("open"), -v.get("ts", 0))):
+    if os.path.isdir(v.get("path", "")):
+        print(v["path"]); break')}
+[[ -d ${dir:-} ]] || dir=$HOME/Projects
+
+hyprctl dispatch "hl.dsp.focus({ workspace = \"$desk\" })" >/dev/null
+
+address_of() {
+    hyprctl clients -j | python3 -I -c '
+import json, sys
+for c in json.load(sys.stdin):
+    if c["class"] == sys.argv[1]:
+        print(c["address"]); break' "$1"
+}
+
+wait_for() {
+    for _ in $(seq 100); do
+        [[ -n $(address_of "$1") ]] && return 0
+        sleep 0.1
+    done
+    return 1
+}
+
+focus() { hyprctl dispatch "hl.dsp.focus({ window = \"address:$(address_of "$1")\" })" >/dev/null; }
+
+if [[ -n $(address_of $obsidian_class) && -n $(address_of notes-term) && -n $(address_of notes-term-2) ]]; then
+    exit 0                      # already set up: just switch to it
+fi
+
+# Obsidian may already be open (it is pinned to this desk): open the terminals beside it.
+# Otherwise terminal first, then Obsidian, so the newer window takes the right-hand side.
+fresh=0
+if [[ -z $(address_of $obsidian_class) ]]; then
+    fresh=1
+    [[ -n $(address_of notes-term) ]] || setsid -f kitty --class notes-term --directory "$dir" >/dev/null 2>&1 </dev/null
+    wait_for notes-term
+    setsid -f "$HOME/.local/bin/obsidian-app" >/dev/null 2>&1 </dev/null
+    wait_for $obsidian_class
+    sleep 0.5
+elif [[ -z $(address_of notes-term) ]]; then
+    fresh=1
+    # Split Obsidian, then swap so the terminal ends up on the left.
+    focus $obsidian_class
+    setsid -f kitty --class notes-term --directory "$dir" >/dev/null 2>&1 </dev/null
+    wait_for notes-term
+    sleep 0.3
+    focus notes-term
+    hyprctl dispatch 'hl.dsp.window.swap({ direction = "l" })' >/dev/null 2>&1 \
+        || hyprctl dispatch swapwindow l >/dev/null 2>&1 || true
+    sleep 0.2
+fi
+
+# Second terminal under the first.
+if [[ -z $(address_of notes-term-2) ]]; then
+    focus notes-term
+    setsid -f kitty --class notes-term-2 --directory "$dir" >/dev/null 2>&1 </dev/null
+    wait_for notes-term-2
+    sleep 0.3
+    # Is it beside the first terminal instead of under it? Stack them.
+    read -r y1 y2 < <(hyprctl clients -j | python3 -I -c '
+import json, sys
+y = {c["class"]: c["at"][1] for c in json.load(sys.stdin) if c["class"] in ("notes-term", "notes-term-2")}
+print(y.get("notes-term", 0), y.get("notes-term-2", 0))')
+    if [[ $y1 == "$y2" ]]; then
+        focus notes-term-2
+        hyprctl dispatch 'hl.dsp.layout("togglesplit")' >/dev/null
+        sleep 0.2
+    fi
+fi
+
+# Size the left column to its share; Obsidian on the right gets the rest.
+# (Resizing the right-hand window moves the divider the other way, so size the left one.)
+if (( fresh )); then
+    read -r main_w term_w < <(hyprctl clients -j | python3 -I -c '
+import json, sys
+w = {c["class"]: c["size"][0] for c in json.load(sys.stdin) if c["class"] in (sys.argv[1], "notes-term")}
+print(w.get(sys.argv[1], 0), w.get("notes-term", 0))' $obsidian_class)
+    delta=$(python3 -I -c "print(round(($main_w + $term_w) * (1 - $share) - $term_w))")
+    hyprctl dispatch "hl.dsp.window.resize({ x = $delta, y = 0, relative = true, window = \"address:$(address_of notes-term)\" })" >/dev/null
+fi
+focus $obsidian_class
