@@ -33,6 +33,7 @@ files=(
     .local/bin/notes-desk
     .local/bin/home-desk
     .local/bin/spotify-engine
+    .local/bin/desk-arrange
     .local/bin/fun-desk
     .local/bin/fun-menu
     .local/bin/discord-desk

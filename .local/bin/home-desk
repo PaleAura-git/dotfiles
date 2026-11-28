@@ -49,15 +49,6 @@ music_pane() { pane $music "$music_hint" afterglow; }
 # fastfetch's logo is fixed-size text: a smaller font keeps it inside the half-height pane.
 fetch_pane() { kitty_opts="-o font_size=8" pane $fetch "" "$HOME/.local/bin/fastfetch-window" --render; }
 
-geom() {  # geom CLASS -> "x y" of that window
-    hyprctl clients -j | python3 -I -c '
-import json, sys
-for c in json.load(sys.stdin):
-    if c["class"] == sys.argv[1]:
-        print(c["at"][0], c["at"][1]); break' "$1"
-}
-move() { hyprctl dispatch "hl.dsp.window.move({ direction = \"$2\", window = \"address:$(address_of "$1")\" })" >/dev/null; sleep 0.2; }
-
 fresh=0
 if [[ -z $(address_of $music) && -z $(address_of $fetch) && -z $(address_of $term) ]]; then
     # Empty desk: left column first (Afterglow on top), then the terminal, so the
@@ -84,36 +75,7 @@ else
     fi
 fi
 
-width() { hyprctl clients -j | python3 -I -c '
-import json, sys
-for c in json.load(sys.stdin):
-    if c["class"] == sys.argv[1]:
-        print(c["size"][0]); break' "$1"; }
-
-# A left pane stretched across the whole desk (the terminal reopened beside its
-# partner) goes back into the left column, next to the other left pane.
-for pair in "$music $fetch" "$fetch $music"; do
-    read -r p other <<<"$pair"
-    if (( $(width "$p") > $(width $term) * 3 / 2 )); then
-        read -r _ py <<<"$(geom "$p")"; read -r _ oy <<<"$(geom "$other")"
-        if (( py < oy )); then move "$p" d; else move "$p" u; fi
-    fi
-done
-
-# Arrange: terminal alone on the right, Afterglow over fastfetch on the left.
-read -r tx _ <<<"$(geom $term)"; read -r mx _ <<<"$(geom $music)"
-(( tx > mx )) || move $term r
-read -r tx _ <<<"$(geom $term)"; read -r fx _ <<<"$(geom $fetch)"
-(( fx < tx )) || move $fetch l
-read -r tx _ <<<"$(geom $term)"; read -r mx _ <<<"$(geom $music)"
-(( mx < tx )) || move $music l
-read -r mx my <<<"$(geom $music)"; read -r fx fy <<<"$(geom $fetch)"
-if [[ $mx == "$fx" && $my == "$fy" ]]; then :            # shouldn't happen
-elif [[ $my == "$fy" ]]; then                            # side by side: stack them
-    focus $fetch; hyprctl dispatch 'hl.dsp.layout("togglesplit")' >/dev/null; sleep 0.2
-fi
-read -r _ my <<<"$(geom $music)"; read -r _ fy <<<"$(geom $fetch)"
-(( my < fy )) || { focus $music; hyprctl dispatch 'hl.dsp.window.swap({ direction = "u" })' >/dev/null; sleep 0.2; }
+"$HOME/.local/bin/desk-arrange" $term $music $fetch
 
 # Size the left column to its share; the terminal on the right gets the rest.
 if (( fresh )); then

@@ -55,46 +55,29 @@ if [[ -n $(address_of $obsidian_class) && -n $(address_of notes-term) && -n $(ad
     exit 0                      # already set up: just switch to it
 fi
 
-# Obsidian may already be open (it is pinned to this desk): open the terminals beside it.
-# Otherwise terminal first, then Obsidian, so the newer window takes the right-hand side.
-fresh=0
-if [[ -z $(address_of $obsidian_class) ]]; then
-    fresh=1
-    [[ -n $(address_of notes-term) ]] || clock
-    wait_for notes-term
-    setsid -f "$HOME/.local/bin/obsidian-app" >/dev/null 2>&1 </dev/null
-    wait_for $obsidian_class
+fresh=1
+if [[ -z $(address_of $obsidian_class) && -z $(address_of notes-term) && -z $(address_of notes-term-2) ]]; then
+    # Empty desk: clock first, then Obsidian, so the newer window takes the right-hand
+    # side, then the GIF pane under the clock.
+    clock; wait_for notes-term
+    focus notes-term
+    setsid -f "$HOME/.local/bin/obsidian-app" >/dev/null 2>&1 </dev/null; wait_for $obsidian_class
     sleep 0.5
-elif [[ -z $(address_of notes-term) ]]; then
-    fresh=1
-    # Split Obsidian, then swap so the terminal ends up on the left.
-    focus $obsidian_class
-    clock
-    wait_for notes-term
-    sleep 0.3
     focus notes-term
-    hyprctl dispatch 'hl.dsp.window.swap({ direction = "l" })' >/dev/null 2>&1 \
-        || hyprctl dispatch swapwindow l >/dev/null 2>&1 || true
-    sleep 0.2
-fi
-
-# GIF pane under the clock.
-if [[ -z $(address_of notes-term-2) ]]; then
-    focus notes-term
-    gif
-    wait_for notes-term-2
+    gif; wait_for notes-term-2
     sleep 0.3
-    # Is it beside the first terminal instead of under it? Stack them.
-    read -r y1 y2 < <(hyprctl clients -j | python3 -I -c '
-import json, sys
-y = {c["class"]: c["at"][1] for c in json.load(sys.stdin) if c["class"] in ("notes-term", "notes-term-2")}
-print(y.get("notes-term", 0), y.get("notes-term-2", 0))')
-    if [[ $y1 == "$y2" ]]; then
-        focus notes-term-2
-        hyprctl dispatch 'hl.dsp.layout("togglesplit")' >/dev/null
-        sleep 0.2
+else
+    # Some are open: reopen the missing ones next to them; desk-arrange puts them back.
+    for c in notes-term notes-term-2 $obsidian_class; do
+        [[ -n $(address_of $c) ]] && { focus $c; break; }
+    done
+    if [[ -z $(address_of notes-term) ]]; then clock; wait_for notes-term; sleep 0.3; fi
+    if [[ -z $(address_of notes-term-2) ]]; then gif; wait_for notes-term-2; sleep 0.3; fi
+    if [[ -z $(address_of $obsidian_class) ]]; then
+        setsid -f "$HOME/.local/bin/obsidian-app" >/dev/null 2>&1 </dev/null; wait_for $obsidian_class; sleep 0.5
     fi
 fi
+"$HOME/.local/bin/desk-arrange" $obsidian_class notes-term notes-term-2
 
 # Size the left column to its share; Obsidian on the right gets the rest.
 # (Resizing the right-hand window moves the divider the other way, so size the left one.)

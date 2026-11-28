@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# desk-arrange MAIN TOP BOTTOM — put three tiled windows (by class) on the current
+# desk into the desk layout: MAIN alone on the right at full height, TOP over
+# BOTTOM in the left column. Used by home-desk and notes-desk after they reopen
+# a missing pane, which Hyprland's dwindle layout tends to drop in the wrong
+# place. Windows are only moved and swapped, never closed, so whatever runs in
+# them carries on. Gives up quietly after a few moves.
+set -euo pipefail
+
+main=$1 top=$2 bottom=$3
+
+for _ in 1 2 3 4 5 6; do
+    action=$(hyprctl clients -j | python3 -I -c '
+import json, sys
+main, top, bottom = sys.argv[1:4]
+g = {c["class"]: c for c in json.load(sys.stdin) if c["class"] in (main, top, bottom)}
+if len(g) < 3:
+    print("done"); sys.exit()
+M, T, B = g[main], g[top], g[bottom]
+x = lambda c: c["at"][0]; y = lambda c: c["at"][1]
+w = lambda c: c["size"][0]; h = lambda c: c["size"][1]
+left_ok = x(T) < x(M) and x(B) < x(M) and x(T) == x(B)
+full = h(M) > max(h(T), h(B)) * 1.5
+if left_ok and full and y(T) < y(B):
+    print("done")
+elif x(M) < max(x(T), x(B)):
+    print("move", M["address"], "r")                       # MAIN belongs on the right
+else:
+    for c, other in ((B, T), (T, B)):
+        if x(c) >= x(M):                                   # a left pane on the right side
+            print("move", c["address"], "l"); break
+        if w(c) > w(M) * 1.2:                              # stretched across the desk
+            print("move", c["address"], "d" if y(c) < y(other) else "u"); break
+    else:
+        if x(T) == x(B) and y(T) == y(B):
+            print("split", B["address"])                   # side by side in the column
+        elif x(T) == x(B) and y(T) > y(B):
+            print("swap", T["address"], "u")               # stacked upside down
+        elif x(T) != x(B):
+            print("split", B["address"])                   # two left columns: stack them
+        else:
+            print("done")
+' "$main" "$top" "$bottom")
+    read -r verb addr dir <<<"$action"
+    case $verb in
+        done) exit 0 ;;
+        move)  hyprctl dispatch "hl.dsp.window.move({ direction = \"$dir\", window = \"address:$addr\" })" >/dev/null ;;
+        swap)  hyprctl dispatch "hl.dsp.focus({ window = \"address:$addr\" })" >/dev/null
+               hyprctl dispatch "hl.dsp.window.swap({ direction = \"$dir\" })" >/dev/null ;;
+        split) hyprctl dispatch "hl.dsp.focus({ window = \"address:$addr\" })" >/dev/null
+               hyprctl dispatch 'hl.dsp.layout("togglesplit")' >/dev/null ;;
+    esac
+    sleep 0.3
+done
