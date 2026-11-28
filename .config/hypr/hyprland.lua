@@ -64,7 +64,7 @@ o.window("showcase-.*", { float = true, workspace = "9" })
 -- hidden special workspace. Peek at it with Super + Shift + Alt + M.
 o.window("chrome-open.spotify.com__-Default", { workspace = "special:afterglow silent" })
 
--- Home desk (~/.local/bin/home-desk): fastfetch and Afterglow on the left, kitty on the right, desk 1.
+-- Home desk (~/.local/bin/home-desk): Afterglow over fastfetch on the left, kitty on the right (50/50), desk 1.
 -- Afterglow keeps Omarchy's app id, so Super + M focuses this pane.
 o.window("home-fetch", { workspace = "1" })
 o.window("home-term", { workspace = "1" })

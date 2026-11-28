@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# home-desk — the home desk on desk 1: fastfetch on top and Afterglow below it
+# home-desk — the home desk on desk 1: Afterglow on top and fastfetch below it
 # on the left, a kitty terminal on the right (the main window always goes on the
-# right) with about two thirds of the width. Same arrangement as the showcase
-# (Super + J), tiled instead of floating. If the desk is already set up, it just
+# right), split half and half. If the desk is already set up, it just
 # goes there; a missing pane is reopened.
 # The Afterglow pane uses Omarchy's app id, so Super + M focuses it.
 set -euo pipefail
 
 desk=1
-share=0.66                      # the terminal's share of the width
+share=0.5                       # the terminal's share of the width
 fetch=home-fetch
 music=org.omarchy.afterglow
 term=home-term
@@ -44,40 +43,45 @@ if [[ -n $(address_of $fetch) && -n $(address_of $music) && -n $(address_of $ter
     exit 0                      # already set up: just switch to it
 fi
 
-# Left column first, then the terminal, so the newer window takes the right-hand side.
+music_hint="Afterglow needs ~/.config/afterglow/config.toml (your Spotify client_id), then run: afterglow"
+music_pane() { pane $music "$music_hint" afterglow; }
+fetch_pane() { pane $fetch "" "$HOME/.local/bin/fastfetch-window" --render; }
+
+# Left column first (Afterglow on top), then the terminal, so the newer window
+# takes the right-hand side.
 fresh=0
 if [[ -z $(address_of $term) ]]; then
     fresh=1
-    [[ -n $(address_of $fetch) ]] || pane $fetch "" "$HOME/.local/bin/fastfetch-window" --render
-    wait_for $fetch
-    focus $fetch
+    [[ -n $(address_of $music) ]] || music_pane
+    wait_for $music
+    focus $music
     setsid -f kitty --class $term >/dev/null 2>&1 </dev/null
     wait_for $term
     sleep 0.3
-elif [[ -z $(address_of $fetch) ]]; then
+elif [[ -z $(address_of $music) ]]; then
     fresh=1
     focus $term
-    pane $fetch "" "$HOME/.local/bin/fastfetch-window" --render
-    wait_for $fetch
+    music_pane
+    wait_for $music
     sleep 0.3
-    focus $fetch
+    focus $music
     hyprctl dispatch 'hl.dsp.window.swap({ direction = "l" })' >/dev/null 2>&1 || true
     sleep 0.2
 fi
 
-# Afterglow under fastfetch.
-if [[ -z $(address_of $music) ]]; then
-    focus $fetch
-    pane $music "Afterglow needs ~/.config/afterglow/config.toml (your Spotify client_id), then run: afterglow" afterglow
-    wait_for $music
+# fastfetch under Afterglow.
+if [[ -z $(address_of $fetch) ]]; then
+    focus $music
+    fetch_pane
+    wait_for $fetch
     sleep 0.3
-    # Beside fastfetch instead of under it? Stack them.
+    # Beside Afterglow instead of under it? Stack them.
     read -r y1 y2 < <(hyprctl clients -j | python3 -I -c '
 import json, sys
 y = {c["class"]: c["at"][1] for c in json.load(sys.stdin) if c["class"] in (sys.argv[1], sys.argv[2])}
-print(y.get(sys.argv[1], 0), y.get(sys.argv[2], 0))' $fetch $music)
+print(y.get(sys.argv[1], 0), y.get(sys.argv[2], 0))' $music $fetch)
     if [[ $y1 == "$y2" ]]; then
-        focus $music
+        focus $fetch
         hyprctl dispatch 'hl.dsp.layout("togglesplit")' >/dev/null
         sleep 0.2
     fi
@@ -88,8 +92,8 @@ if (( fresh )); then
     read -r main_w left_w < <(hyprctl clients -j | python3 -I -c '
 import json, sys
 w = {c["class"]: c["size"][0] for c in json.load(sys.stdin) if c["class"] in (sys.argv[1], sys.argv[2])}
-print(w.get(sys.argv[1], 0), w.get(sys.argv[2], 0))' $term $fetch)
+print(w.get(sys.argv[1], 0), w.get(sys.argv[2], 0))' $term $music)
     delta=$(python3 -I -c "print(round(($main_w + $left_w) * (1 - $share) - $left_w))")
-    hyprctl dispatch "hl.dsp.window.resize({ x = $delta, y = 0, relative = true, window = \"address:$(address_of $fetch)\" })" >/dev/null
+    hyprctl dispatch "hl.dsp.window.resize({ x = $delta, y = 0, relative = true, window = \"address:$(address_of $music)\" })" >/dev/null
 fi
 focus $term
