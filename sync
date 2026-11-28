@@ -20,6 +20,7 @@ dirs=(
 # Single files
 files=(
     .config/kitty/kitty.conf
+    .config/omarchy/shell.json
     .config/mise/config.toml
     .config/obsidian/user-flags.conf
     .local/share/applications/obsidian.desktop

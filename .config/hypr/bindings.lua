@@ -63,7 +63,10 @@ end
 o.bind("ALT + C", "Copy", function()
   if in_terminal() then send_once("CTRL SHIFT", "C")() else send_once("CTRL", "C")() end
 end)
-o.bind("ALT + V", "Paste", o.universal_paste)
+-- o.universal_paste isn't defined in this Omarchy version, so paste inline.
+o.bind("ALT + V", "Paste", function()
+  if in_terminal() then send_once("CTRL SHIFT", "V")() else send_once("CTRL", "V")() end
+end)
 o.bind("ALT + X", "Cut", send_once("CTRL", "X"))
 o.bind("ALT + A", "Select all", send_once("CTRL", "A"))
 
