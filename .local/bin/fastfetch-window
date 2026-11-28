@@ -7,9 +7,41 @@ if [[ ${1:-} != "--render" ]]; then
   exec omarchy-launch-or-focus-tui --app-id=org.omarchy.about "$0" --render
 fi
 
+# Draw fastfetch centred in the window. fastfetch lines its values up with absolute
+# column jumps (ESC[nG), so pad each line on the left and shift those jumps by the
+# same amount; blank lines around the output are trimmed and the rest centred vertically.
 draw() {
   clear
-  fastfetch
+  fastfetch --pipe false | python3 -I -c '
+import os, re, shutil, sys, unicodedata
+cols, rows = shutil.get_terminal_size()
+lines = sys.stdin.read().split("\n")
+TOKEN = re.compile(r"\x1b\[(\d*)G|\x1b\[[0-9;?]*[A-Za-z]|.", re.S)
+def width(line):
+    col = end = 0
+    for m in TOKEN.finditer(line):
+        t = m.group(0)
+        if m.group(1) is not None:
+            col = max(0, int(m.group(1) or 1) - 1)
+        elif t.startswith("\x1b"):
+            continue
+        else:
+            col += 2 if unicodedata.east_asian_width(t) in "WF" else 1
+            if not t.isspace():
+                end = max(end, col)
+    return end
+seen = [width(l) for l in lines]
+first = next((i for i, w in enumerate(seen) if w), 0)
+last = max((i for i, w in enumerate(seen) if w), default=0)
+body = lines[first:last + 1]
+pad = max(0, (cols - max(seen, default=0)) // 2)
+top = max(0, (rows - len(body)) // 2)
+shift = lambda m: "\x1b[%dG" % (int(m.group(1) or 1) + pad)
+out = ["" for _ in range(top)]
+out += [" " * pad + re.sub(r"\x1b\[(\d*)G", shift, l) for l in body]
+sys.stdout.write("\x1b[?7l" + "\n".join(out) + "\x1b[m")
+sys.stdout.flush()
+'
 }
 
 printf '\e[?25l'                 # hide the cursor
