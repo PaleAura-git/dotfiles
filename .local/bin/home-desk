@@ -33,9 +33,10 @@ wait_for() {
 focus() { hyprctl dispatch "hl.dsp.focus({ window = \"address:$(address_of "$1")\" })" >/dev/null; }
 
 # A pane drops to a shell when its program quits (Esc / q, or Afterglow not set up yet).
-pane() {  # pane CLASS HINT PROGRAM [ARGS...]
+pane() {  # pane CLASS HINT PROGRAM [ARGS...]   (extra kitty options in $kitty_opts)
     local class=$1; shift
-    setsid -f kitty --class "$class" -e bash -c \
+    # shellcheck disable=SC2086
+    setsid -f kitty --class "$class" ${kitty_opts:-} -e bash -c \
         '"${@:2}" || printf "\n  %s\n\n" "$1"; exec "${SHELL:-bash}"' _ "$@" >/dev/null 2>&1 </dev/null
 }
 
@@ -45,7 +46,8 @@ fi
 
 music_hint="Afterglow needs ~/.config/afterglow/config.toml (your Spotify client_id), then run: afterglow"
 music_pane() { pane $music "$music_hint" afterglow; }
-fetch_pane() { pane $fetch "" "$HOME/.local/bin/fastfetch-window" --render; }
+# fastfetch's logo is fixed-size text: a smaller font keeps it inside the half-height pane.
+fetch_pane() { kitty_opts="-o font_size=8" pane $fetch "" "$HOME/.local/bin/fastfetch-window" --render; }
 
 # Left column first (Afterglow on top), then the terminal, so the newer window
 # takes the right-hand side.
