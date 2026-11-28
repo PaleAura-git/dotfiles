@@ -38,6 +38,7 @@ files=(
     .local/bin/steam-folio-sync
     .local/bin/steam-folio-remap
     .local/bin/discord-folio-sync
+    .config/OpenRGB/profiles/folio.json
     .local/bin/fun-desk
     .local/bin/fun-menu
     .local/bin/discord-desk

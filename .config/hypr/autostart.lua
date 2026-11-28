@@ -10,6 +10,10 @@ o.exec_on_start("sh -c '$HOME/.local/bin/folio-sync; exec qs -c folio --no-dupli
 -- Desks: set up every space (Zen, Obsidian, Vim, Off, Discord, Home) and land on desk 1.
 o.exec_on_start("$HOME/.local/bin/open-desks --login")
 
+-- RGB: load the OpenRGB profile "folio" (GPU, MSI headers incl. the Darkflash fans on JRGB, NZXT case
+-- lights; all #FF3300). Controllers don't keep colours across a reboot. The short wait lets USB/I2C settle.
+o.exec_on_start("sh -c 'sleep 5; openrgb --profile folio'")
+
 -- cliphist: clipboard history for folio's launcher (Alt + Space, then Tab).
 o.exec_on_start("wl-paste --type text --watch cliphist store")
 o.exec_on_start("wl-paste --type image --watch cliphist store")

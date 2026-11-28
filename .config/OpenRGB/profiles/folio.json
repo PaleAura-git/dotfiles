@@ -1,0 +1,1544 @@
+{
+    "controllers": [
+        {
+            "active_mode": 1,
+            "colors": [
+                13311
+            ],
+            "description": "Palit GPU V2 Device",
+            "display_name": "",
+            "flags": 1,
+            "leds": [
+                {
+                    "name": "GPU LED"
+                }
+            ],
+            "location": "I2C: NVIDIA i2c adapter 1 at 1:00.0\n (/dev/i2c-1), address 0x49",
+            "modes": [
+                {
+                    "brightness": 0,
+                    "brightness_max": 0,
+                    "brightness_min": 0,
+                    "color_mode": 0,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 0,
+                    "name": "Off",
+                    "speed": 0,
+                    "speed_max": 0,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 100,
+                    "brightness_max": 100,
+                    "brightness_min": 0,
+                    "color_mode": 1,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 48,
+                    "name": "Direct",
+                    "speed": 0,
+                    "speed_max": 0,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 0,
+                    "brightness_max": 0,
+                    "brightness_min": 0,
+                    "color_mode": 2,
+                    "colors": [
+                        0,
+                        0
+                    ],
+                    "colors_max": 2,
+                    "colors_min": 2,
+                    "direction": 0,
+                    "flags": 65,
+                    "name": "Breathing",
+                    "speed": 0,
+                    "speed_max": 10,
+                    "speed_min": 4900
+                },
+                {
+                    "brightness": 0,
+                    "brightness_max": 0,
+                    "brightness_min": 0,
+                    "color_mode": 0,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 3,
+                    "name": "Spectrum Cycle",
+                    "speed": 3,
+                    "speed_max": 0,
+                    "speed_min": 100
+                },
+                {
+                    "brightness": 0,
+                    "brightness_max": 0,
+                    "brightness_min": 0,
+                    "color_mode": 2,
+                    "colors": [
+                        0
+                    ],
+                    "colors_max": 1,
+                    "colors_min": 1,
+                    "direction": 0,
+                    "flags": 67,
+                    "name": "Strobe",
+                    "speed": 0,
+                    "speed_max": 0,
+                    "speed_min": 15
+                }
+            ],
+            "name": "Palit GeForce RTX 3080 Gamerock LHR",
+            "serial": "",
+            "type": 2,
+            "vendor": "Palit",
+            "version": "",
+            "zones": [
+                {
+                    "display_name": "",
+                    "flags": 0,
+                    "leds_count": 1,
+                    "leds_max": 1,
+                    "leds_min": 1,
+                    "matrix_map": {
+                        "height": 0,
+                        "width": 0
+                    },
+                    "name": "GPU Zone",
+                    "type": 0
+                }
+            ]
+        },
+        {
+            "active_mode": 1,
+            "colors": [
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311,
+                13311
+            ],
+            "configuration": null,
+            "description": "MSI Mystic Light Device (185-byte)",
+            "display_name": "",
+            "flags": 1,
+            "leds": [
+                {
+                    "name": "JRGB1, LED 1"
+                },
+                {
+                    "name": "JRGB2, LED 1"
+                },
+                {
+                    "name": "JRAINBOW1, LED 1"
+                },
+                {
+                    "name": "JRAINBOW1, LED 2"
+                },
+                {
+                    "name": "JRAINBOW1, LED 3"
+                },
+                {
+                    "name": "JRAINBOW1, LED 4"
+                },
+                {
+                    "name": "JRAINBOW1, LED 5"
+                },
+                {
+                    "name": "JRAINBOW1, LED 6"
+                },
+                {
+                    "name": "JRAINBOW1, LED 7"
+                },
+                {
+                    "name": "JRAINBOW1, LED 8"
+                },
+                {
+                    "name": "JRAINBOW1, LED 9"
+                },
+                {
+                    "name": "JRAINBOW1, LED 10"
+                },
+                {
+                    "name": "JRAINBOW1, LED 11"
+                },
+                {
+                    "name": "JRAINBOW1, LED 12"
+                },
+                {
+                    "name": "JRAINBOW1, LED 13"
+                },
+                {
+                    "name": "JRAINBOW1, LED 14"
+                },
+                {
+                    "name": "JRAINBOW1, LED 15"
+                },
+                {
+                    "name": "JRAINBOW1, LED 16"
+                },
+                {
+                    "name": "JRAINBOW1, LED 17"
+                },
+                {
+                    "name": "JRAINBOW1, LED 18"
+                },
+                {
+                    "name": "JRAINBOW1, LED 19"
+                },
+                {
+                    "name": "JRAINBOW1, LED 20"
+                },
+                {
+                    "name": "JRAINBOW1, LED 21"
+                },
+                {
+                    "name": "JRAINBOW1, LED 22"
+                },
+                {
+                    "name": "JRAINBOW1, LED 23"
+                },
+                {
+                    "name": "JRAINBOW1, LED 24"
+                },
+                {
+                    "name": "JRAINBOW1, LED 25"
+                },
+                {
+                    "name": "JRAINBOW1, LED 26"
+                },
+                {
+                    "name": "JRAINBOW1, LED 27"
+                },
+                {
+                    "name": "JRAINBOW1, LED 28"
+                },
+                {
+                    "name": "JRAINBOW1, LED 29"
+                },
+                {
+                    "name": "JRAINBOW1, LED 30"
+                },
+                {
+                    "name": "JRAINBOW2, LED 1"
+                },
+                {
+                    "name": "JRAINBOW2, LED 2"
+                },
+                {
+                    "name": "JRAINBOW2, LED 3"
+                },
+                {
+                    "name": "JRAINBOW2, LED 4"
+                },
+                {
+                    "name": "JRAINBOW2, LED 5"
+                },
+                {
+                    "name": "JRAINBOW2, LED 6"
+                },
+                {
+                    "name": "JRAINBOW2, LED 7"
+                },
+                {
+                    "name": "JRAINBOW2, LED 8"
+                },
+                {
+                    "name": "JRAINBOW2, LED 9"
+                },
+                {
+                    "name": "JRAINBOW2, LED 10"
+                },
+                {
+                    "name": "JRAINBOW2, LED 11"
+                },
+                {
+                    "name": "JRAINBOW2, LED 12"
+                },
+                {
+                    "name": "JRAINBOW2, LED 13"
+                },
+                {
+                    "name": "JRAINBOW2, LED 14"
+                },
+                {
+                    "name": "JRAINBOW2, LED 15"
+                },
+                {
+                    "name": "JRAINBOW2, LED 16"
+                },
+                {
+                    "name": "JRAINBOW2, LED 17"
+                },
+                {
+                    "name": "JRAINBOW2, LED 18"
+                },
+                {
+                    "name": "JRAINBOW2, LED 19"
+                },
+                {
+                    "name": "JRAINBOW2, LED 20"
+                },
+                {
+                    "name": "JRAINBOW2, LED 21"
+                },
+                {
+                    "name": "JRAINBOW2, LED 22"
+                },
+                {
+                    "name": "JRAINBOW2, LED 23"
+                },
+                {
+                    "name": "JRAINBOW2, LED 24"
+                },
+                {
+                    "name": "JRAINBOW2, LED 25"
+                },
+                {
+                    "name": "JRAINBOW2, LED 26"
+                },
+                {
+                    "name": "JRAINBOW2, LED 27"
+                },
+                {
+                    "name": "JRAINBOW2, LED 28"
+                },
+                {
+                    "name": "JRAINBOW2, LED 29"
+                },
+                {
+                    "name": "JRAINBOW2, LED 30"
+                }
+            ],
+            "location": "HID: /dev/hidraw4",
+            "modes": [
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 10,
+                    "color_mode": 1,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 32,
+                    "name": "Direct",
+                    "speed": 0,
+                    "speed_max": 0,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 3,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 304,
+                    "name": "Static",
+                    "speed": 0,
+                    "speed_max": 0,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 1,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 305,
+                    "name": "Breathing",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 1,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 433,
+                    "name": "Flashing",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 1,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 433,
+                    "name": "Double flashing",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 1,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 305,
+                    "name": "Lightning",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 1,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 433,
+                    "name": "Meteor",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 3,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 401,
+                    "name": "Color ring",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 3,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 401,
+                    "name": "Planetary",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 3,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 401,
+                    "name": "Double meteor",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 3,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 401,
+                    "name": "Energy",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 1,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 433,
+                    "name": "Blink",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 3,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 401,
+                    "name": "Clock",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 1,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 433,
+                    "name": "Color pulse",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 3,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 401,
+                    "name": "Color shift",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 1,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 433,
+                    "name": "Color wave",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 1,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 305,
+                    "name": "Marquee",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 3,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 401,
+                    "name": "Rainbow wave",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 1,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 433,
+                    "name": "Visor",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 3,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 401,
+                    "name": "Rainbow flashing",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 3,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 401,
+                    "name": "Color ring double flashing",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 1,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 433,
+                    "name": "Stack",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 10,
+                    "brightness_max": 10,
+                    "brightness_min": 0,
+                    "color_mode": 3,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 401,
+                    "name": "Fire",
+                    "speed": 1,
+                    "speed_max": 2,
+                    "speed_min": 0
+                }
+            ],
+            "name": "MSI PRO B650M-P (MS-7E27)",
+            "serial": "7E2723013001",
+            "type": 0,
+            "vendor": "MSI",
+            "version": "AP/LD 0.1 / 1.5",
+            "zones": [
+                {
+                    "display_name": "",
+                    "flags": 0,
+                    "leds_count": 1,
+                    "leds_max": 1,
+                    "leds_min": 1,
+                    "matrix_map": {
+                        "height": 0,
+                        "width": 0
+                    },
+                    "name": "JRGB1",
+                    "type": 0
+                },
+                {
+                    "display_name": "",
+                    "flags": 0,
+                    "leds_count": 1,
+                    "leds_max": 1,
+                    "leds_min": 1,
+                    "matrix_map": {
+                        "height": 0,
+                        "width": 0
+                    },
+                    "name": "JRGB2",
+                    "type": 0
+                },
+                {
+                    "display_name": "",
+                    "flags": 4158,
+                    "leds_count": 30,
+                    "leds_max": 200,
+                    "leds_min": 0,
+                    "matrix_map": {
+                        "height": 0,
+                        "width": 0
+                    },
+                    "name": "JRAINBOW1",
+                    "type": 1
+                },
+                {
+                    "display_name": "",
+                    "flags": 4158,
+                    "leds_count": 30,
+                    "leds_max": 240,
+                    "leds_min": 0,
+                    "matrix_map": {
+                        "height": 0,
+                        "width": 0
+                    },
+                    "name": "JRAINBOW2",
+                    "type": 1
+                }
+            ]
+        },
+        {
+            "active_mode": 1,
+            "colors": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+            "description": "NZXT Hue 2 Device",
+            "display_name": "",
+            "flags": 1,
+            "leds": [
+                {
+                    "name": "Hue 2 Channel 1, LED 1"
+                },
+                {
+                    "name": "Hue 2 Channel 1, LED 2"
+                },
+                {
+                    "name": "Hue 2 Channel 1, LED 3"
+                },
+                {
+                    "name": "Hue 2 Channel 1, LED 4"
+                },
+                {
+                    "name": "Hue 2 Channel 1, LED 5"
+                },
+                {
+                    "name": "Hue 2 Channel 1, LED 6"
+                },
+                {
+                    "name": "Hue 2 Channel 1, LED 7"
+                },
+                {
+                    "name": "Hue 2 Channel 1, LED 8"
+                },
+                {
+                    "name": "Hue 2 Channel 1, LED 9"
+                },
+                {
+                    "name": "Hue 2 Channel 1, LED 10"
+                },
+                {
+                    "name": "Hue 2 Channel 1, LED 11"
+                },
+                {
+                    "name": "Hue 2 Channel 1, LED 12"
+                },
+                {
+                    "name": "Hue 2 Channel 1, LED 13"
+                },
+                {
+                    "name": "Hue 2 Channel 1, LED 14"
+                },
+                {
+                    "name": "Hue 2 Channel 1, LED 15"
+                },
+                {
+                    "name": "Hue 2 Channel 1, LED 16"
+                }
+            ],
+            "location": "HID: /dev/hidraw8",
+            "modes": [
+                {
+                    "brightness": 0,
+                    "brightness_max": 0,
+                    "brightness_min": 0,
+                    "color_mode": 1,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 0,
+                    "flags": 1056,
+                    "name": "Direct",
+                    "speed": 0,
+                    "speed_max": 0,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 0,
+                    "brightness_max": 0,
+                    "brightness_min": 0,
+                    "color_mode": 2,
+                    "colors": [
+                        13311
+                    ],
+                    "colors_max": 1,
+                    "colors_min": 1,
+                    "direction": 0,
+                    "flags": 64,
+                    "name": "Static",
+                    "speed": 0,
+                    "speed_max": 0,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 0,
+                    "brightness_max": 0,
+                    "brightness_min": 0,
+                    "color_mode": 2,
+                    "colors": [
+                        0
+                    ],
+                    "colors_max": 8,
+                    "colors_min": 1,
+                    "direction": 0,
+                    "flags": 65,
+                    "name": "Fading",
+                    "speed": 2,
+                    "speed_max": 4,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 0,
+                    "brightness_max": 0,
+                    "brightness_min": 0,
+                    "color_mode": 0,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 1,
+                    "flags": 3,
+                    "name": "Rainbow Wave",
+                    "speed": 2,
+                    "speed_max": 4,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 0,
+                    "brightness_max": 0,
+                    "brightness_min": 0,
+                    "color_mode": 2,
+                    "colors": [
+                        0
+                    ],
+                    "colors_max": 1,
+                    "colors_min": 1,
+                    "direction": 1,
+                    "flags": 67,
+                    "name": "Marquee",
+                    "speed": 2,
+                    "speed_max": 4,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 0,
+                    "brightness_max": 0,
+                    "brightness_min": 0,
+                    "color_mode": 2,
+                    "colors": [
+                        0
+                    ],
+                    "colors_max": 8,
+                    "colors_min": 1,
+                    "direction": 1,
+                    "flags": 67,
+                    "name": "Cover Marquee",
+                    "speed": 2,
+                    "speed_max": 4,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 0,
+                    "brightness_max": 0,
+                    "brightness_min": 0,
+                    "color_mode": 2,
+                    "colors": [
+                        0
+                    ],
+                    "colors_max": 2,
+                    "colors_min": 1,
+                    "direction": 1,
+                    "flags": 67,
+                    "name": "Alternating",
+                    "speed": 2,
+                    "speed_max": 4,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 0,
+                    "brightness_max": 0,
+                    "brightness_min": 0,
+                    "color_mode": 2,
+                    "colors": [
+                        0
+                    ],
+                    "colors_max": 8,
+                    "colors_min": 1,
+                    "direction": 0,
+                    "flags": 65,
+                    "name": "Pulsing",
+                    "speed": 2,
+                    "speed_max": 4,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 0,
+                    "brightness_max": 0,
+                    "brightness_min": 0,
+                    "color_mode": 2,
+                    "colors": [
+                        0
+                    ],
+                    "colors_max": 8,
+                    "colors_min": 1,
+                    "direction": 0,
+                    "flags": 97,
+                    "name": "Breathing",
+                    "speed": 2,
+                    "speed_max": 4,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 0,
+                    "brightness_max": 0,
+                    "brightness_min": 0,
+                    "color_mode": 2,
+                    "colors": [
+                        0
+                    ],
+                    "colors_max": 8,
+                    "colors_min": 1,
+                    "direction": 0,
+                    "flags": 65,
+                    "name": "Candle",
+                    "speed": 2,
+                    "speed_max": 4,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 0,
+                    "brightness_max": 0,
+                    "brightness_min": 0,
+                    "color_mode": 2,
+                    "colors": [
+                        0
+                    ],
+                    "colors_max": 1,
+                    "colors_min": 1,
+                    "direction": 0,
+                    "flags": 65,
+                    "name": "Starry Night",
+                    "speed": 2,
+                    "speed_max": 4,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 0,
+                    "brightness_max": 0,
+                    "brightness_min": 0,
+                    "color_mode": 0,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 1,
+                    "flags": 3,
+                    "name": "Super Rainbow",
+                    "speed": 2,
+                    "speed_max": 4,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 0,
+                    "brightness_max": 0,
+                    "brightness_min": 0,
+                    "color_mode": 0,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 1,
+                    "flags": 3,
+                    "name": "Rainbow Pulse",
+                    "speed": 2,
+                    "speed_max": 4,
+                    "speed_min": 0
+                },
+                {
+                    "brightness": 0,
+                    "brightness_max": 0,
+                    "brightness_min": 0,
+                    "color_mode": 0,
+                    "colors_max": 0,
+                    "colors_min": 0,
+                    "direction": 1,
+                    "flags": 3,
+                    "name": "Rainbow Flow",
+                    "speed": 2,
+                    "speed_max": 4,
+                    "speed_min": 0
+                }
+            ],
+            "name": "NZXT Smart Device V2",
+            "serial": "00000000001A",
+            "type": 4,
+            "vendor": "NZXT",
+            "version": "1.12.0",
+            "zones": [
+                {
+                    "active_mode": -1,
+                    "display_name": "",
+                    "flags": 0,
+                    "leds_count": 16,
+                    "leds_max": 40,
+                    "leds_min": 0,
+                    "matrix_map": {
+                        "height": 0,
+                        "width": 0
+                    },
+                    "modes": [
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 2,
+                            "colors": [
+                                0
+                            ],
+                            "colors_max": 1,
+                            "colors_min": 1,
+                            "direction": 0,
+                            "flags": 64,
+                            "name": "Static",
+                            "speed": 0,
+                            "speed_max": 0,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 2,
+                            "colors": [
+                                0
+                            ],
+                            "colors_max": 8,
+                            "colors_min": 1,
+                            "direction": 0,
+                            "flags": 65,
+                            "name": "Fading",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 0,
+                            "colors_max": 0,
+                            "colors_min": 0,
+                            "direction": 1,
+                            "flags": 3,
+                            "name": "Rainbow Wave",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 2,
+                            "colors": [
+                                0
+                            ],
+                            "colors_max": 1,
+                            "colors_min": 1,
+                            "direction": 1,
+                            "flags": 67,
+                            "name": "Marquee",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 2,
+                            "colors": [
+                                0
+                            ],
+                            "colors_max": 8,
+                            "colors_min": 1,
+                            "direction": 1,
+                            "flags": 67,
+                            "name": "Cover Marquee",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 2,
+                            "colors": [
+                                0
+                            ],
+                            "colors_max": 2,
+                            "colors_min": 1,
+                            "direction": 1,
+                            "flags": 67,
+                            "name": "Alternating",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 2,
+                            "colors": [
+                                0
+                            ],
+                            "colors_max": 8,
+                            "colors_min": 1,
+                            "direction": 0,
+                            "flags": 65,
+                            "name": "Pulsing",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 2,
+                            "colors": [
+                                0
+                            ],
+                            "colors_max": 8,
+                            "colors_min": 1,
+                            "direction": 0,
+                            "flags": 97,
+                            "name": "Breathing",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 2,
+                            "colors": [
+                                0
+                            ],
+                            "colors_max": 8,
+                            "colors_min": 1,
+                            "direction": 0,
+                            "flags": 65,
+                            "name": "Candle",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 2,
+                            "colors": [
+                                0
+                            ],
+                            "colors_max": 1,
+                            "colors_min": 1,
+                            "direction": 0,
+                            "flags": 65,
+                            "name": "Starry Night",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 0,
+                            "colors_max": 0,
+                            "colors_min": 0,
+                            "direction": 1,
+                            "flags": 3,
+                            "name": "Super Rainbow",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 0,
+                            "colors_max": 0,
+                            "colors_min": 0,
+                            "direction": 1,
+                            "flags": 3,
+                            "name": "Rainbow Pulse",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 0,
+                            "colors_max": 0,
+                            "colors_min": 0,
+                            "direction": 1,
+                            "flags": 3,
+                            "name": "Rainbow Flow",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        }
+                    ],
+                    "name": "Hue 2 Channel 1",
+                    "segments": [
+                        {
+                            "flags": 0,
+                            "leds_count": 10,
+                            "matrix_map": {
+                                "height": 0,
+                                "width": 0
+                            },
+                            "name": "Hue 2 strip (10 LEDs)",
+                            "start_idx": 0,
+                            "type": 1
+                        },
+                        {
+                            "flags": 0,
+                            "leds_count": 6,
+                            "matrix_map": {
+                                "height": 0,
+                                "width": 0
+                            },
+                            "name": "Hue 2 strip (6 LEDs)",
+                            "start_idx": 10,
+                            "type": 1
+                        }
+                    ],
+                    "type": 1
+                },
+                {
+                    "active_mode": -1,
+                    "display_name": "",
+                    "flags": 0,
+                    "leds_count": 0,
+                    "leds_max": 40,
+                    "leds_min": 0,
+                    "matrix_map": {
+                        "height": 0,
+                        "width": 0
+                    },
+                    "modes": [
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 2,
+                            "colors": [
+                                0
+                            ],
+                            "colors_max": 1,
+                            "colors_min": 1,
+                            "direction": 0,
+                            "flags": 64,
+                            "name": "Static",
+                            "speed": 0,
+                            "speed_max": 0,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 2,
+                            "colors": [
+                                0
+                            ],
+                            "colors_max": 8,
+                            "colors_min": 1,
+                            "direction": 0,
+                            "flags": 65,
+                            "name": "Fading",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 0,
+                            "colors_max": 0,
+                            "colors_min": 0,
+                            "direction": 1,
+                            "flags": 3,
+                            "name": "Rainbow Wave",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 2,
+                            "colors": [
+                                0
+                            ],
+                            "colors_max": 1,
+                            "colors_min": 1,
+                            "direction": 1,
+                            "flags": 67,
+                            "name": "Marquee",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 2,
+                            "colors": [
+                                0
+                            ],
+                            "colors_max": 8,
+                            "colors_min": 1,
+                            "direction": 1,
+                            "flags": 67,
+                            "name": "Cover Marquee",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 2,
+                            "colors": [
+                                0
+                            ],
+                            "colors_max": 2,
+                            "colors_min": 1,
+                            "direction": 1,
+                            "flags": 67,
+                            "name": "Alternating",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 2,
+                            "colors": [
+                                0
+                            ],
+                            "colors_max": 8,
+                            "colors_min": 1,
+                            "direction": 0,
+                            "flags": 65,
+                            "name": "Pulsing",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 2,
+                            "colors": [
+                                0
+                            ],
+                            "colors_max": 8,
+                            "colors_min": 1,
+                            "direction": 0,
+                            "flags": 97,
+                            "name": "Breathing",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 2,
+                            "colors": [
+                                0
+                            ],
+                            "colors_max": 8,
+                            "colors_min": 1,
+                            "direction": 0,
+                            "flags": 65,
+                            "name": "Candle",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 2,
+                            "colors": [
+                                0
+                            ],
+                            "colors_max": 1,
+                            "colors_min": 1,
+                            "direction": 0,
+                            "flags": 65,
+                            "name": "Starry Night",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 0,
+                            "colors_max": 0,
+                            "colors_min": 0,
+                            "direction": 1,
+                            "flags": 3,
+                            "name": "Super Rainbow",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 0,
+                            "colors_max": 0,
+                            "colors_min": 0,
+                            "direction": 1,
+                            "flags": 3,
+                            "name": "Rainbow Pulse",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        },
+                        {
+                            "brightness": 0,
+                            "brightness_max": 0,
+                            "brightness_min": 0,
+                            "color_mode": 0,
+                            "colors_max": 0,
+                            "colors_min": 0,
+                            "direction": 1,
+                            "flags": 3,
+                            "name": "Rainbow Flow",
+                            "speed": 2,
+                            "speed_max": 4,
+                            "speed_min": 0
+                        }
+                    ],
+                    "name": "Hue 2 Channel 2",
+                    "type": 1
+                }
+            ]
+        }
+    ],
+    "profile_name": "folio",
+    "profile_version": 6
+}
