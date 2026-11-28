@@ -94,3 +94,9 @@ o.window("chrome-www.reddit.com__-Default", { workspace = "5" })
 
 -- Discord desk (Super + D, ~/.local/bin/discord-desk): Discord lives on desk 6.
 o.window("chrome-discord.com__channels_@me-Default", { workspace = "6" })
+
+-- Games desk: Steam and everything it launches live on desk 7.
+-- Games run through Proton get the class steam_app_<id>; gamescope wraps a game when used.
+o.window("steam", { workspace = "7" })
+o.window("steam_app_.*", { workspace = "7" })
+o.window("gamescope", { workspace = "7" })
