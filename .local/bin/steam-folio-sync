@@ -111,15 +111,15 @@ a, span, div, p, label, h1, h2, h3, h4 {{ color: inherit; }}
 h1, h2, [class*="AppName"], [class*="GameName"] {{ color: {fg} !important; }}
 
 /* Buttons and inputs: outlined, accent for primary */
-button, [class*="Button"]:not([class*="Icon"]), [role="button"] {{
+button, [role="button"] {{
   background: {surface} !important; color: {fg} !important; border: 1px solid {surface_alt} !important;
   background-image: none !important;
 }}
-button:hover, [class*="Button"]:not([class*="Icon"]):hover {{ background: {surface_alt} !important; }}
+button:hover, [role="button"]:hover {{ background: {surface_alt} !important; }}
 [class*="Primary"], [class*="PlayButton"], [class*="Play"][class*="Button"] {{
   background: {accent} !important; color: {bg} !important; border-color: {accent} !important;
 }}
-[class*="Primary"] *, [class*="PlayButton"] * {{ color: {bg} !important; fill: {bg} !important; }}
+[class*="Primary"] *, [class*="PlayButton"] *, [class*="Play"][class*="Button"] * {{ color: {bg} !important; fill: {bg} !important; }}
 input, textarea, select, [class*="TextEntry"], [class*="SearchBox"], [class*="Search"] input {{
   background: {bg_alt} !important; color: {fg} !important; border: 1px solid {surface_alt} !important;
 }}
