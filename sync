@@ -8,6 +8,10 @@ cd "$(dirname "$0")"
 # Whole directories (mirrored: files deleted live are deleted here too)
 dirs=(
     .config/hypr
+    .config/fastfetch
+    .config/nvim
+    .config/zen-folio
+    .config/obsidian-folio
     .config/quickshell/folio
     .config/omarchy/themes/folio
     .config/omarchy/hooks/theme-set.d
@@ -16,10 +20,22 @@ dirs=(
 # Single files
 files=(
     .config/kitty/kitty.conf
+    .config/mise/config.toml
+    .config/obsidian/user-flags.conf
+    .local/share/applications/obsidian.desktop
     .local/bin/folio-sync
     .local/bin/folio-view
     .local/bin/folio-lock
-    .local/bin/notch-fullscreen-toggle
+    .local/bin/folio-clock
+    .local/bin/folio-gif
+    .local/bin/code-desk
+    .local/bin/fun-desk
+    .local/bin/fun-menu
+    .local/bin/discord-desk
+    .local/bin/folio-contrib
+    .local/bin/zen-folio-sync
+    .local/bin/obsidian-app
+    .local/bin/obsidian-folio-sync
     .local/bin/fastfetch-window
     .local/bin/showcase
 )

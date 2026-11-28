@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Start Obsidian with the flags in ~/.config/obsidian/user-flags.conf.
+# Named obsidian-app, not obsidian: Obsidian's "Register CLI" button would overwrite
+# ~/.local/bin/obsidian with the CLI. Omarchy's Obsidian package links /usr/bin/obsidian
+# straight to the binary, so
+# nothing reads that file otherwise. The launcher entry in ~/.local/share/applications uses this.
+flags_file=${XDG_CONFIG_HOME:-$HOME/.config}/obsidian/user-flags.conf
+flags=()
+if [[ -f $flags_file ]]; then
+    while IFS= read -r line; do
+        line=${line%%#*}
+        line=$(echo "$line" | xargs)
+        [[ -n $line ]] && flags+=("$line")
+    done <"$flags_file"
+fi
+exec /opt/obsidian/obsidian "${flags[@]}" "$@"

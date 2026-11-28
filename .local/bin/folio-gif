@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""folio-gif [FILE] — play a GIF in the terminal as dithered cream braille, folio style.
+
+Without FILE it plays the newest GIF in ~/Pictures/folio/ — drop a new one there to switch.
+
+Every frame is prepared once for the current window size: greyscale, extra
+contrast (so busy, light backgrounds drop away), cropped to fill the window,
+then Floyd–Steinberg dithered to two tones and drawn in braille (2x4 dots per
+character) — the same look as folio-clock. Loops at the GIF's own speed and
+re-prepares on resize. q or Esc quits.
+
+Options:
+  --fit       show the whole frame instead of cropping it to fill the window
+  --levels=A,B  contrast window in percent (default 35,95: darker than A is
+                black, brighter than B is full)
+  --channel=R|G|B  build the picture from one colour channel instead of brightness
+                (e.g. R for art on a red background)
+  --negate      swap light and dark
+  --crop=W,H    keep only the centre W% x H% of the GIF (drops edges and watermarks)
+A file NAME.gif.args next to the GIF can hold its options, e.g. "--channel=R --negate".
+"""
+import os, select, shutil, signal, subprocess, sys, termios, time, tty
+
+INK, RESET = "\033[37m", "\033[0m"
+BITS = ((0, 0, 0x01), (0, 1, 0x02), (0, 2, 0x04), (1, 0, 0x08),
+        (1, 1, 0x10), (1, 2, 0x20), (0, 3, 0x40), (1, 3, 0x80))
+
+
+def delays(path):
+    out = subprocess.run(["magick", "identify", "-format", "%T\n", path],
+                         capture_output=True, text=True, check=True).stdout.split()
+    return [max(0.02, int(t) / 100) if t.isdigit() and int(t) > 0 else 0.1 for t in out]
+
+
+def frames(path, w, h, fit, levels, channel=None, negate=False, crop=None):
+    lo, hi = levels
+    geometry = ["-resize", f"{w}x{h}", "-background", "black", "-gravity", "center", "-extent", f"{w}x{h}"] if fit \
+        else ["-resize", f"{w}x{h}^", "-gravity", "center", "-extent", f"{w}x{h}"]
+    raw = subprocess.run(
+        ["magick", path, "-coalesce",
+         *(["-gravity", "center", "-crop", f"{crop[0]}%x{crop[1]}%+0+0", "+repage"] if crop else []),
+         *(["-channel", channel, "-separate"] if channel else ["-colorspace", "gray"]),
+         *(["-negate"] if negate else []),
+         "-level", f"{lo}%,{hi}%",
+         *([] if channel or negate else ["-sigmoidal-contrast", "4x55%"]),
+         *geometry,
+         "-depth", "8", "gray:-"], capture_output=True, check=True).stdout
+    size = w * h
+    return [raw[i:i + size] for i in range(0, len(raw) - size + 1, size)]
+
+
+def dither(buf, w, h):
+    work = [b / 255 for b in buf]
+    dots = bytearray(w * h)
+    for y in range(h):
+        row = y * w
+        for x in range(w):
+            i = row + x
+            v = work[i]
+            on = 1.0 if v >= 0.5 else 0.0
+            dots[i] = int(on)
+            err = v - on
+            if x + 1 < w: work[i + 1] += err * 7 / 16
+            if y + 1 < h:
+                if x > 0: work[i + w - 1] += err * 3 / 16
+                work[i + w] += err * 5 / 16
+                if x + 1 < w: work[i + w + 1] += err / 16
+    return dots
+
+
+def braille(dots, w, h):
+    lines = []
+    for r in range(0, h, 4):
+        line = []
+        for c in range(0, w, 2):
+            b = 0
+            for dx, dy, m in BITS:
+                y, x = r + dy, c + dx
+                if y < h and x < w and dots[y * w + x]:
+                    b |= m
+            line.append(chr(0x2800 + b))
+        lines.append("".join(line))
+    return "\033[H" + INK + "\n".join(lines) + RESET
+
+
+def prepare(path, fit, levels, channel=None, negate=False, crop=None):
+    cols, rows = shutil.get_terminal_size((60, 20))
+    w, h = cols * 2, rows * 4
+    sys.stdout.write("\033[2J\033[H\033[90mpreparing…\033[0m")
+    sys.stdout.flush()
+    return [braille(dither(f, w, h), w, h) for f in frames(path, w, h, fit, levels, channel, negate, crop)]
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if args:
+        path = args[0]
+    else:                                   # default: the newest GIF in ~/Pictures/folio/
+        folder = os.path.expanduser("~/Pictures/folio")
+        gifs = sorted((os.path.join(folder, f) for f in os.listdir(folder) if f.lower().endswith(".gif")),
+                      key=os.path.getmtime, reverse=True) if os.path.isdir(folder) else []
+        path = gifs[0] if gifs else ""
+    if not os.path.isfile(path):
+        sys.exit("usage: folio-gif [FILE] [--fit] [--levels=35,95]\n"
+                 "(without FILE it plays the newest GIF in ~/Pictures/folio/, and there is none)")
+    opts = []
+    if os.path.isfile(path + ".args"):            # per-GIF settings next to the file
+        opts = open(path + ".args").read().split()
+    opts += [a for a in sys.argv[1:] if a.startswith("--")]
+    fit = "--fit" in opts
+    negate = "--negate" in opts
+    levels, channel, crop = (35, 95), None, None
+    for a in opts:
+        if a.startswith("--levels="):
+            lo, hi = a.split("=", 1)[1].split(",")
+            levels = (int(lo), int(hi))
+        elif a.startswith("--crop="):
+            cw, ch = a.split("=", 1)[1].split(",")
+            crop = (int(cw), int(ch))
+        elif a.startswith("--channel="):
+            channel = a.split("=", 1)[1].upper()[:1]
+    waits = delays(path)
+
+    fd = sys.stdin.fileno()
+    old = termios.tcgetattr(fd) if os.isatty(fd) else None
+    resized = [True]
+    signal.signal(signal.SIGWINCH, lambda *_: resized.__setitem__(0, True))
+    sys.stdout.write("\033[?25l\033[?1049h")
+    try:
+        if old:
+            tty.setcbreak(fd)
+        shown, i = [], 0
+        while True:
+            if resized[0]:
+                resized[0] = False
+                shown, i = prepare(path, fit, levels, channel, negate, crop), 0
+            if shown:
+                sys.stdout.write(shown[i % len(shown)])
+                sys.stdout.flush()
+            wait = waits[i % len(waits)] if waits else 0.1
+            i += 1
+            end = time.monotonic() + wait
+            while time.monotonic() < end and not resized[0]:
+                left = end - time.monotonic()
+                if old and select.select([sys.stdin], [], [], max(0, left))[0]:
+                    if os.read(fd, 8) in (b"q", b"\x1b"):
+                        return
+                elif not old:
+                    time.sleep(max(0, left))
+    except (KeyboardInterrupt, InterruptedError):
+        pass
+    finally:
+        if old:
+            termios.tcsetattr(fd, termios.TCSADRAIN, old)
+        sys.stdout.write("\033[?1049l\033[?25h")
+        sys.stdout.flush()
+
+
+if __name__ == "__main__":
+    main()

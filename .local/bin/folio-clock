@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""folio-clock — the time as big dithered braille, folio style.
+
+Renders HH:MM in Newsreader with ImageMagick, shades it from full at the top to
+fainter at the bottom, Floyd–Steinberg dithers it to two tones and draws it in
+braille (2x4 dots per character). A quiet date line sits underneath. Fits the
+terminal, redraws when the minute changes or the window is resized. q or Esc quits.
+"""
+import datetime, os, select, shutil, signal, subprocess, sys, termios, tty
+
+FONT = os.path.expanduser("~/.local/share/fonts/folio/Newsreader[opsz,wght].ttf")
+INK, DIM, RESET = "\033[37m", "\033[90m", "\033[0m"
+BITS = ((0, 0, 0x01), (0, 1, 0x02), (0, 2, 0x04), (1, 0, 0x08),
+        (1, 1, 0x10), (1, 2, 0x20), (0, 3, 0x40), (1, 3, 0x80))
+
+
+def glyphs(text, w, h):
+    """Greyscale rendering of `text` fitted into w x h pixels, as a list of rows (0..1)."""
+    out = subprocess.run(
+        ["magick", "-background", "black", "-fill", "white", "-font", FONT,
+         "-size", f"{w}x{h}", "-gravity", "center", f"label:{text}",
+         "-colorspace", "gray", "-depth", "8", "gray:-"],
+        capture_output=True, check=True).stdout
+    return [[out[y * w + x] / 255 for x in range(w)] for y in range(h)]
+
+
+def dither(img):
+    """Shade top-to-bottom, then Floyd–Steinberg to on/off dots."""
+    h, w = len(img), len(img[0])
+    work = [[img[y][x] * (1.0 - 0.62 * y / max(1, h - 1)) for x in range(w)] for y in range(h)]
+    dots = [[0] * w for _ in range(h)]
+    for y in range(h):
+        for x in range(w):
+            v = work[y][x]
+            on = 1.0 if v >= 0.5 else 0.0
+            dots[y][x] = int(on)
+            err = v - on
+            if x + 1 < w: work[y][x + 1] += err * 7 / 16
+            if y + 1 < h:
+                if x > 0: work[y + 1][x - 1] += err * 3 / 16
+                work[y + 1][x] += err * 5 / 16
+                if x + 1 < w: work[y + 1][x + 1] += err / 16
+    return dots
+
+
+def braille(dots):
+    h, w = len(dots), len(dots[0])
+    lines = []
+    for r in range(0, h, 4):
+        line = []
+        for c in range(0, w, 2):
+            b = 0
+            for dx, dy, m in BITS:
+                y, x = r + dy, c + dx
+                if y < h and x < w and dots[y][x]:
+                    b |= m
+            line.append(chr(0x2800 + b) if b else " ")
+        lines.append("".join(line).rstrip())
+    return lines
+
+
+def draw():
+    cols, rows = shutil.get_terminal_size((60, 20))
+    now = datetime.datetime.now()
+    art_rows = max(4, rows - 4)
+    lines = braille(dither(glyphs(now.strftime("%H:%M"), cols * 2, art_rows * 4)))
+    while lines and not lines[0].strip():      # trim empty rows so time and date sit together
+        lines.pop(0)
+    while lines and not lines[-1].strip():
+        lines.pop()
+    date = now.strftime("%A, %-d %B").lower()
+    top = max(0, (rows - len(lines) - 2) // 2)
+    out = ["\033[2J\033[H", "\n" * top]
+    out += [INK + l + RESET + "\n" for l in lines]
+    out.append("\n" + " " * max(0, (cols - len(date)) // 2) + DIM + date + RESET)
+    sys.stdout.write("".join(out))
+    sys.stdout.flush()
+
+
+def main():
+    fd = sys.stdin.fileno()
+    old = termios.tcgetattr(fd) if os.isatty(fd) else None
+    resized = [True]
+    signal.signal(signal.SIGWINCH, lambda *_: resized.__setitem__(0, True))
+    sys.stdout.write("\033[?25l\033[?1049h")          # hide cursor, alternate screen
+    try:
+        if old:
+            tty.setcbreak(fd)
+        shown = None
+        while True:
+            minute = datetime.datetime.now().strftime("%H:%M")
+            if resized[0] or minute != shown:
+                resized[0] = False
+                shown = minute
+                draw()
+            ready = select.select([sys.stdin], [], [], 1.0)[0] if old else (select.select([], [], [], 1.0) and [])
+            if ready:
+                key = os.read(fd, 8)
+                if key in (b"q", b"\x1b"):
+                    break
+    except (KeyboardInterrupt, InterruptedError):
+        pass
+    finally:
+        if old:
+            termios.tcsetattr(fd, termios.TCSADRAIN, old)
+        sys.stdout.write("\033[?1049l\033[?25h")
+        sys.stdout.flush()
+
+
+if __name__ == "__main__":
+    main()

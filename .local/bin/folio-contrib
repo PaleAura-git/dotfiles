@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""folio-contrib — your GitHub contribution graph in folio style.
+
+One braille character per day (7 rows = days of the week, one column per week).
+More contributions fill more of the 8 dots (2/4/6/8 for GitHub's four levels),
+an empty day is a single dim dot, today is red. Fits as many recent weeks as the
+terminal allows. Uses `gh` (already logged in). Refreshes every 10 minutes and on
+resize; q or Esc quits.
+"""
+import datetime, json, os, select, shutil, signal, subprocess, sys, termios, tty
+
+QUERY = ("query{viewer{login contributionsCollection{contributionCalendar{totalContributions "
+         "weeks{contributionDays{date contributionCount contributionLevel}}}}}}")
+INK, DIM, RED, HEAD, RESET = "\033[37m", "\033[90m", "\033[31m", "\033[3;90m", "\033[0m"
+# dots filled in this order (a spread-out pattern, so partial cells look dithered)
+ORDER = [(0, 0), (1, 2), (1, 0), (0, 2), (0, 1), (1, 3), (1, 1), (0, 3)]
+BIT = {(0, 0): 0x01, (0, 1): 0x02, (0, 2): 0x04, (1, 0): 0x08,
+       (1, 1): 0x10, (1, 2): 0x20, (0, 3): 0x40, (1, 3): 0x80}
+LEVEL = {"NONE": 0, "FIRST_QUARTILE": 2, "SECOND_QUARTILE": 4, "THIRD_QUARTILE": 6, "FOURTH_QUARTILE": 8}
+REFRESH = 600
+
+
+def fetch():
+    out = subprocess.run(["gh", "api", "graphql", "-f", f"query={QUERY}"],
+                         capture_output=True, text=True, timeout=30)
+    if out.returncode != 0:
+        raise RuntimeError(out.stderr.strip().splitlines()[-1] if out.stderr.strip() else "gh failed")
+    v = json.loads(out.stdout)["data"]["viewer"]
+    cal = v["contributionsCollection"]["contributionCalendar"]
+    days = [d for w in cal["weeks"] for d in w["contributionDays"]]
+    return v["login"], cal["totalContributions"], days
+
+
+def cell(dots):
+    return chr(0x2800 + sum(BIT[p] for p in ORDER[:dots])) if dots else "⠄"
+
+
+def streak(days):
+    counts = {d["date"]: d["contributionCount"] for d in days}
+    day = datetime.date.today()
+    if counts.get(day.isoformat(), 0) == 0:          # today not done yet: count from yesterday
+        day -= datetime.timedelta(days=1)
+    n = 0
+    while counts.get(day.isoformat(), 0) > 0:
+        n += 1
+        day -= datetime.timedelta(days=1)
+    return n
+
+
+def draw(state):
+    cols, rows = shutil.get_terminal_size((60, 14))
+    out = ["\033[2J\033[H"]
+    if "error" in state:
+        out.append(f"\n  {DIM}contributions{RESET}\n\n  {RED}●{RESET} {DIM}{state['error']}{RESET}")
+        sys.stdout.write("".join(out)); sys.stdout.flush(); return
+    login, total, days = state["data"]
+    today = datetime.date.today().isoformat()
+    # group into weeks starting on Sunday, like GitHub
+    weeks, week = [], [None] * 7
+    for d in days:
+        wd = (datetime.date.fromisoformat(d["date"]).weekday() + 1) % 7
+        if wd == 0 and any(week):
+            weeks.append(week); week = [None] * 7
+        week[wd] = d
+    weeks.append(week)
+    fit = max(1, (cols - 4) // 2)                     # one char per week plus a space between
+    weeks = weeks[-fit:]
+    pad = "  "
+    # month labels above the first week of each month
+    labels = [" "] * (len(weeks) * 2)
+    last = None
+    for i, w in enumerate(weeks):
+        first = next((d for d in w if d), None)
+        if first:
+            m = datetime.date.fromisoformat(first["date"]).strftime("%b").lower()
+            if m != last and i * 2 + len(m) <= len(labels):
+                labels[i * 2:i * 2 + len(m)] = m
+                last = m
+    top = max(0, (rows - 12) // 2)
+    out.append("\n" * top)
+    out.append(f"{pad}{HEAD}contributions{RESET}  {DIM}{login.lower()}{RESET}\n\n")
+    out.append(pad + DIM + "".join(labels).rstrip() + RESET + "\n")
+    for wd in range(7):
+        line = []
+        for w in weeks:
+            d = w[wd]
+            if d is None:
+                line.append("  ")
+                continue
+            dots = LEVEL.get(d["contributionLevel"], 0)
+            colour = RED if d["date"] == today else (INK if dots else DIM)
+            line.append(colour + cell(dots) + RESET + " ")
+        out.append(pad + "".join(line).rstrip() + "\n")
+    s = streak(days)
+    out.append(f"\n{pad}{INK}{total}{RESET} {DIM}this year{RESET}   "
+               f"{INK}{s}{RESET} {DIM}day streak{RESET}")
+    sys.stdout.write("".join(out))
+    sys.stdout.flush()
+
+
+def main():
+    fd = sys.stdin.fileno()
+    old = termios.tcgetattr(fd) if os.isatty(fd) else None
+    resized = [True]
+    signal.signal(signal.SIGWINCH, lambda *_: resized.__setitem__(0, True))
+    sys.stdout.write("\033[?25l\033[?1049h")
+    state, fetched = {}, 0.0
+    try:
+        if old:
+            tty.setcbreak(fd)
+        while True:
+            now = datetime.datetime.now().timestamp()
+            if now - fetched > REFRESH:
+                try:
+                    state = {"data": fetch()}
+                except Exception as e:                # offline or gh problem: say so, retry later
+                    state = {"error": f"couldn't reach github ({e})"[:80]}
+                fetched = now
+                resized[0] = True
+            if resized[0]:
+                resized[0] = False
+                draw(state)
+            if old and select.select([sys.stdin], [], [], 1.0)[0]:
+                if os.read(fd, 8) in (b"q", b"\x1b"):
+                    break
+            elif not old:
+                select.select([], [], [], 1.0)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        if old:
+            termios.tcsetattr(fd, termios.TCSADRAIN, old)
+        sys.stdout.write("\033[?1049l\033[?25h")
+        sys.stdout.flush()
+
+
+if __name__ == "__main__":
+    main()

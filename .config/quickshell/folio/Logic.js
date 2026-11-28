@@ -171,7 +171,12 @@ function facts(now, all, here, waiting, more) {
     return rows;
 }
 
-function deskName(all, desk) {
+// Fixed desk names from desk-names.json (set by Desktop.qml); they win over the app-based name.
+var fixedNames = {};
+function setDeskNames(names) { fixedNames = names || {}; }
+function deskName(all, desk, names) {
+    var fixed = (names || fixedNames)[desk];
+    if (fixed) return fixed;
     var mine = all.filter(function(w) { return w.workspace === desk; });
     if (mine.length === 0) return "here";
     var tally = {};

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fastfetch in a small floating window (Option + L). Closes only on Escape.
+# Fastfetch in a small floating window (Super + L). Closes only on Escape.
 # Reuses the org.omarchy.about window class so it floats, centers and gets the
 # size rule from ~/.config/hypr/hyprland.lua.
 

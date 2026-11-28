@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# discord-desk — the Discord desk (Super + D): go to desk 6 and open Discord
+# (Omarchy's Discord web app) if it isn't running. hyprland.lua pins it to desk 6.
+set -euo pipefail
+
+desk=6
+class='chrome-discord.com__channels_@me-Default'
+
+hyprctl dispatch "hl.dsp.focus({ workspace = \"$desk\" })" >/dev/null
+
+running=$(hyprctl clients -j | python3 -I -c '
+import json, sys
+print(any(c["class"] == sys.argv[1] for c in json.load(sys.stdin)))' "$class")
+if [[ $running == False ]]; then
+    setsid -f omarchy-launch-webapp https://discord.com/channels/@me >/dev/null 2>&1 </dev/null
+fi

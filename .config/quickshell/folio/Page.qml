@@ -12,7 +12,7 @@ PanelWindow {
     readonly property string here: Desktop.showing[screen.name] ?? ""
     readonly property bool bare: !Desktop.windows.some(w => w.workspace === page.here)
     readonly property var waiting: Object.keys(Desktop.waitingSince).map(desk => ({
-                name: Logic.deskName(Desktop.windows, desk).replace(/ \+\d+$/, ""),
+                name: Logic.deskName(Desktop.windows, desk, Desktop.names).replace(/ \+\d+$/, ""),
                 desk: desk,
                 since: Desktop.waitingSince[desk]
             }))

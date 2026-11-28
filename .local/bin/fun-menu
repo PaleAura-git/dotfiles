@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""fun-menu — the platform menu on the left of desk 5 (see fun-desk).
+
+A still, text-only list: nothing moves until you press a key.
+  ↑ ↓ / j k   choose        ↵ / l   open        1 – 4   open that one
+  In Local:   esc / h       back to the platforms
+Local lists videos in ~/Videos (newest first) and plays the chosen one in mpv.
+"""
+import curses
+import json
+import os
+import subprocess
+import time
+
+HOME = os.path.expanduser("~")
+DESK = "5"
+VIDEOS = os.path.join(HOME, "Videos")
+FUN_DESK = os.path.join(HOME, ".local/bin/fun-desk")
+EXTS = {".mp4", ".mkv", ".webm", ".mov", ".avi", ".m4v", ".flv", ".wmv", ".mpg", ".mpeg"}
+
+PLATFORMS = [
+    ("youtube", "YouTube", "chrome-youtube.com__-Default"),
+    ("netflix", "Netflix", "chrome-www.netflix.com__-Default"),
+    ("reddit", "Reddit", "chrome-www.reddit.com__-Default"),
+    ("local", "Local", "fun-local"),
+]
+
+
+def showing():
+    """Which platform is on desk 5 right now (None if nothing)."""
+    try:
+        out = subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True, timeout=2).stdout
+        classes = {c["class"] for c in json.loads(out) if c["workspace"]["name"] == DESK}
+    except Exception:
+        return None
+    for key, _, cls in PLATFORMS:
+        if cls in classes:
+            return key
+    return None
+
+
+def videos():
+    found = []
+    for root, _, names in os.walk(VIDEOS):
+        for n in names:
+            if os.path.splitext(n)[1].lower() in EXTS:
+                p = os.path.join(root, n)
+                try:
+                    found.append((os.path.getmtime(p), p))
+                except OSError:
+                    pass
+    return [p for _, p in sorted(found, reverse=True)]
+
+
+def launch(*args):
+    subprocess.Popen([FUN_DESK, "switch", *args], start_new_session=True,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def main(scr):
+    curses.curs_set(0)
+    curses.use_default_colors()
+    curses.init_pair(1, curses.COLOR_RED, -1)
+    red = curses.color_pair(1)
+    dim = curses.A_DIM
+
+    sel, top = 0, 0
+    mode = "platforms"          # or "local"
+    files = []
+    current = showing()
+    last_poll = time.monotonic()
+    scr.timeout(2000)           # wake now and then to notice what's showing
+
+    while True:
+        h, w = scr.getmaxyx()
+        scr.erase()
+
+        def put(y, x, text, attr=0):
+            if 0 <= y < h and x < w:
+                try:
+                    scr.addnstr(y, x, text, max(0, w - x - 1), attr)
+                except curses.error:
+                    pass
+
+        if mode == "platforms":
+            put(1, 3, "off", dim)
+            for i, (key, label, _) in enumerate(PLATFORMS):
+                y = 3 + i * 2
+                mark = "▸" if i == sel else " "
+                put(y, 3, mark, red)
+                put(y, 5, label, curses.A_BOLD if key == current else 0)
+                if key == current:
+                    put(y, 5 + len(label) + 2, "·", red)
+            put(h - 2, 3, "↑↓ choose   ↵ open", dim)
+        else:
+            put(1, 3, "local  ~/Videos", dim)
+            if not files:
+                put(3, 5, "nothing here yet", dim)
+            else:
+                rows = max(1, h - 6)
+                top = min(max(top, sel - rows + 1), sel)
+                for i, p in enumerate(files[top:top + rows]):
+                    j = top + i
+                    put(3 + i, 3, "▸" if j == sel else " ", red)
+                    put(3 + i, 5, os.path.relpath(p, VIDEOS), 0)
+            put(h - 2, 3, "↑↓ choose   ↵ play   esc back", dim)
+        scr.refresh()
+
+        k = scr.getch()
+        if time.monotonic() - last_poll > 1.5 or k == -1:
+            current, last_poll = showing(), time.monotonic()
+        if k == -1:
+            continue
+
+        n = len(PLATFORMS) if mode == "platforms" else len(files)
+        if k in (curses.KEY_UP, ord("k")) and n:
+            sel = (sel - 1) % n
+        elif k in (curses.KEY_DOWN, ord("j")) and n:
+            sel = (sel + 1) % n
+        elif mode == "platforms" and ord("1") <= k <= ord(str(len(PLATFORMS))):
+            sel = k - ord("1")
+            k = 10
+        if mode == "local" and k in (27, ord("h"), curses.KEY_LEFT):
+            mode, sel, top = "platforms", 3, 0
+            continue
+
+        if k in (10, 13, curses.KEY_ENTER, ord("l"), curses.KEY_RIGHT):
+            if mode == "platforms":
+                key = PLATFORMS[sel][0]
+                if key == "local":
+                    files, mode, sel, top = videos(), "local", 0, 0
+                else:
+                    launch(key)
+                    current = key
+            elif files:
+                launch("local", files[sel])
+                current = "local"
+        elif k == curses.KEY_RESIZE:
+            pass
+
+
+if __name__ == "__main__":
+    os.environ.setdefault("ESCDELAY", "25")
+    curses.wrapper(main)

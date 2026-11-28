@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# obsidian-folio-sync — give every Obsidian vault the folio look.
+#  - installs Omarchy's colour theme into each vault (omarchy-theme-set-obsidian)
+#  - copies ~/.config/obsidian-folio/folio.css into .obsidian/snippets/
+#  - turns both on in the vault's appearance.json (dark/light follows the Omarchy theme)
+# Runs on every theme change (Omarchy theme-set hook). appearance.json changes
+# only apply when Obsidian is closed, so close it before running this by hand.
+set -euo pipefail
+
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+snippet=$config/obsidian-folio/folio.css
+vaults_json=$config/obsidian/obsidian.json
+colors_toml=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/current/theme/colors.toml
+
+[[ -f $vaults_json ]] || exit 0
+omarchy-theme-set-obsidian || true
+
+python3 -I - "$vaults_json" "$snippet" "$colors_toml" <<'PY'
+import json, os, shutil, sys, tomllib
+vaults_json, snippet, colors_toml = sys.argv[1:4]
+mode = "dark"
+try:
+    mode = tomllib.load(open(colors_toml, "rb")).get("mode", "dark")
+except OSError:
+    pass
+for vault in json.load(open(vaults_json)).get("vaults", {}).values():
+    cfg = os.path.join(vault.get("path", ""), ".obsidian")
+    if not os.path.isdir(cfg):
+        continue
+    os.makedirs(os.path.join(cfg, "snippets"), exist_ok=True)
+    shutil.copyfile(snippet, os.path.join(cfg, "snippets", "folio.css"))
+    path = os.path.join(cfg, "appearance.json")
+    try:
+        app = json.load(open(path))
+    except (OSError, ValueError):
+        app = {}
+    app["cssTheme"] = "Omarchy"
+    app["theme"] = "moonstone" if mode == "light" else "obsidian"
+    snips = app.get("enabledCssSnippets", [])
+    if "folio" not in snips:
+        snips.append("folio")
+    app["enabledCssSnippets"] = snips
+    tmp = path + ".tmp"
+    json.dump(app, open(tmp, "w"), indent=2)
+    os.replace(tmp, path)
+PY

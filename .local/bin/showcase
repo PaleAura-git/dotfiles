@@ -1,7 +1,8 @@
 #!/bin/bash
-# Showcase layout toggle (Option + J).
-# First press: jump to workspace 9 and open every TUI pane in its fixed spot
-# (positions live in ~/.config/hypr/hyprland.lua, "Showcase layout").
+# Showcase layout toggle (Super + J).
+# First press: jump to workspace 9 and open every TUI pane, fitted to the focused
+# monitor: fastfetch top-left, afterglow below it, lazyvim filling the right.
+# (~/.config/hypr/hyprland.lua floats the showcase-* windows onto workspace 9.)
 # Second press: close all the showcase panes.
 
 WORKSPACE=9
@@ -23,6 +24,37 @@ fi
 
 hyprctl dispatch "hl.dsp.focus({ workspace = \"$WORKSPACE\" })" >/dev/null
 
+# Usable area of the focused monitor in logical px (minus the folio top/bottom lines).
+read -r MX MY MW MH < <(hyprctl monitors -j | jq -r '.[] | select(.focused)
+  | [ .x + .reserved[0], .y + .reserved[1],
+      ((.width / .scale) - .reserved[0] - .reserved[2] | floor),
+      ((.height / .scale) - .reserved[1] - .reserved[3] | floor) ] | @tsv')
+GAP=10
+LEFT_W=$(( (MW - 3 * GAP) * 46 / 100 ))   # left column ~46%, as on the original screen
+RIGHT_W=$(( MW - 3 * GAP - LEFT_W ))
+TOP_H=$(( (MH - 3 * GAP) * 52 / 100 ))    # fastfetch ~52% of the left column
+BOT_H=$(( MH - 3 * GAP - TOP_H ))
+
+# name -> "x y w h"
+declare -A GEOM=(
+  [fastfetch]="$((MX + GAP)) $((MY + GAP)) $LEFT_W $TOP_H"
+  [afterglow]="$((MX + GAP)) $((MY + 2 * GAP + TOP_H)) $LEFT_W $BOT_H"
+  [lazyvim]="$((MX + 2 * GAP + LEFT_W)) $((MY + GAP)) $RIGHT_W $((MH - 2 * GAP))"
+)
+
+place() {  # place NAME: wait for the window, then size and move it
+  local name=$1 addr x y w h
+  read -r x y w h <<<"${GEOM[$name]}"
+  for _ in $(seq 50); do
+    addr=$(hyprctl clients -j | jq -r --arg c "showcase-$name" '.[] | select(.class == $c) | .address' | head -1)
+    [[ -n $addr ]] && break
+    sleep 0.1
+  done
+  [[ -n $addr ]] || return
+  hyprctl dispatch "hl.dsp.window.resize({ x = $w, y = $h, relative = false, window = \"address:$addr\" })" >/dev/null
+  hyprctl dispatch "hl.dsp.window.move({ x = $x, y = $y, relative = false, window = \"address:$addr\" })" >/dev/null
+}
+
 for pane in "${PANES[@]}"; do
   name=${pane%%|*}
   cmd=${pane#*|}
@@ -30,5 +62,5 @@ for pane in "${PANES[@]}"; do
   command -v "$program" >/dev/null || continue
   setsid -f kitty --class "showcase-$name" --title "$name" -o remember_window_size=no \
     bash -c "$cmd" >/dev/null 2>&1
-  sleep 0.15
+  place "$name"
 done

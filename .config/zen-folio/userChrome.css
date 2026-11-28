@@ -1,0 +1,145 @@
+/* Folio look for Zen: flat, square, quiet. Colours come from folio-colors.css, which
+ * ~/.local/bin/zen-folio-sync writes from the active Omarchy theme (and re-writes on
+ * every theme change). Restart Zen to see changes to this file. */
+@import "folio-colors.css";
+
+:root {
+  /* colours */
+  --zen-primary-color: var(--folio-fg) !important;
+  --zen-colors-primary: var(--folio-surface) !important;
+  --zen-colors-secondary: var(--folio-surface-alt) !important;
+  --zen-colors-tertiary: var(--folio-bg-alt) !important;
+  --zen-colors-border: var(--folio-surface-alt) !important;
+  --zen-main-browser-background: var(--folio-bg) !important;
+  --zen-themed-toolbar-bg-transparent: var(--folio-bg) !important;
+  --zen-dialog-background: var(--folio-bg-alt) !important;
+  --zen-urlbar-background: var(--folio-bg-alt) !important;
+  --zen-toolbar-element-bg: var(--folio-surface) !important;
+  --zen-sidebar-themed-icon-fill: var(--folio-dim) !important;
+  --zen-accent-button-background: var(--folio-fg) !important;
+  --zen-accent-button-color: var(--folio-bg) !important;
+  --toolbar-bgcolor: var(--folio-bg) !important;
+  --toolbar-color: var(--folio-fg) !important;
+  --toolbox-textcolor: var(--folio-fg) !important;
+  --toolbarbutton-icon-fill: var(--folio-dim) !important;
+  --tab-selected-bgcolor: var(--folio-surface) !important;
+  --tab-selected-textcolor: var(--folio-fg) !important;
+  --arrowpanel-background: var(--folio-bg-alt) !important;
+  --arrowpanel-color: var(--folio-fg) !important;
+  --arrowpanel-border-color: var(--folio-surface-alt) !important;
+  --panel-background: var(--folio-bg-alt) !important;
+  --panel-color: var(--folio-fg) !important;
+  --panel-border-color: var(--folio-surface-alt) !important;
+  --focus-outline-color: var(--folio-dim) !important;
+
+  /* shape: square corners, no shadows, no grain, tighter spacing */
+  --zen-border-radius: 0px !important;
+  --zen-native-inner-radius: 0px !important;
+  --toolbarbutton-border-radius: 0px !important;
+  --tab-border-radius: 0px !important;
+  --arrowpanel-border-radius: 0px !important;
+  --panel-border-radius: 0px !important;
+  --zen-big-shadow: none !important;
+  --zen-grain-alpha: 0 !important;
+  --zen-element-separation: 6px !important;
+
+  /* type */
+  --folio-mono: "Departure Mono", "Fantasque Sans Mono", monospace;
+}
+
+/* Zen re-defines these on inner elements, so set them on every element */
+:root, :root * {
+  --border-radius-medium: 0px !important;
+  --tab-border-radius: 0px !important;
+  --urlbar-icon-border-radius: 0px !important;
+  --urlbar-inner-border-radius: 0px !important;
+  --tab-background-color-selected: var(--folio-surface) !important;
+  --tab-box-shadow-selected: inset 2px 0 0 var(--folio-red) !important;
+}
+
+/* the window background Zen paints behind everything (it animates between old and new) */
+:root {
+  --zen-main-browser-background-toolbar: var(--folio-bg) !important;
+  --zen-main-browser-background-old: var(--folio-bg) !important;
+  --zen-main-browser-background-toolbar-old: var(--folio-bg) !important;
+}
+
+/* folio fonts in the browser's own interface */
+#navigator-toolbox,
+#urlbar,
+.tabbrowser-tab .tab-label,
+.zen-workspace-name,
+menupopup,
+panel {
+  font-family: var(--folio-mono) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.02em;
+}
+
+/* the page area: square, a hairline instead of a shadow */
+#tabbrowser-tabbox,
+.browserSidebarContainer,
+.browserStack,
+browser[type="content"] {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.browserSidebarContainer {
+  outline: 1px solid var(--folio-surface-alt) !important;
+  outline-offset: 0 !important;
+}
+#tabbrowser-tabpanels browser[type="content"]:not([transparent="true"]) {
+  background: var(--folio-bg) !important;
+}
+
+/* tabs: dim until chosen; the chosen one gets a thin red mark, folio's one accent */
+.tabbrowser-tab .tab-label { color: var(--folio-dim) !important; }
+.tabbrowser-tab:hover .tab-label,
+.tabbrowser-tab[selected] .tab-label { color: var(--folio-fg) !important; }
+.tabbrowser-tab .tab-background {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.tabbrowser-tab[selected] .tab-background,
+.tabbrowser-tab[multiselected] .tab-background {
+  background: var(--folio-surface) !important;
+  box-shadow: inset 2px 0 0 var(--folio-red) !important;
+  border-radius: 0 !important;
+}
+.tabbrowser-tab:hover:not([selected]) .tab-background {
+  background: color-mix(in srgb, var(--folio-surface) 60%, transparent) !important;
+}
+
+/* url bar: flat field with a hairline */
+#urlbar,
+#urlbar .urlbar-background,
+#urlbar-background {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: var(--folio-bg-alt) !important;
+  outline: 1px solid var(--folio-surface-alt) !important;
+}
+#urlbar[focused] .urlbar-background { outline-color: var(--folio-dim) !important; }
+#urlbar .urlbarView-row[selected] { background: var(--folio-surface) !important; border-radius: 0 !important; }
+
+/* buttons and menus */
+toolbarbutton,
+.toolbarbutton-icon,
+.toolbarbutton-badge-stack,
+menupopup,
+menuitem,
+panel,
+.panel-arrowcontent,
+.zen-workspace-button {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+menupopup,
+panel {
+  --panel-shadow-margin: 0px !important;
+}
+menuitem[_moz-menuactive],
+menu[_moz-menuactive] {
+  background: var(--folio-surface) !important;
+  color: var(--folio-fg) !important;
+}

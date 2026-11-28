@@ -11,6 +11,22 @@ QtObject {
     property var showing: ({})
     readonly property var occupied: Array.from(new Set(windows.map(w => w.workspace)))
     property var recent: ({})
+    // Fixed desk names (~/.config/quickshell/folio/desk-names.json), e.g. {"3": "Obsidian"}
+    property var names: ({})
+    property FileView namesFile: FileView {
+        path: Theme.configHome + "/quickshell/folio/desk-names.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                desktop.names = JSON.parse(text());
+            } catch (_) {
+                desktop.names = {};
+            }
+            Logic.setDeskNames(desktop.names);
+        }
+    }
     property FileView history: FileView {
         path: Theme.stateHome + "/ws/state.json"
         watchChanges: true
@@ -53,7 +69,7 @@ QtObject {
         notedDesk = desk;
         notedBusy = windows.some(w => w.workspace === desk);
         if (desk && !ShellState.locked && notedBusy) {
-            next = Logic.noteSpan(next, now, desk, Logic.deskName(windows, desk));
+            next = Logic.noteSpan(next, now, desk, Logic.deskName(windows, desk, desktop.names));
             const seen = Object.assign({}, lastSeen);
             seen[desk] = now;
             lastSeen = seen;

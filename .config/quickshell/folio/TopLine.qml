@@ -20,8 +20,8 @@ PanelWindow {
     readonly property var audio: Pipewire.defaultAudioSink?.audio ?? null
     property string tip: ""
     property real tipX: 0
-    // MacBook notch (the VM doesn't know about it). Logical px; set notchWidth to 0 to disable.
-    readonly property real notchWidth: 210
+    // Screen notch (laptops with one). Logical px; 0 = no notch, desks centered as upstream.
+    readonly property real notchWidth: 0
     readonly property real notchHeight: 38
     readonly property real notchLeft: (line.width - notchWidth) / 2
     readonly property real notchRight: (line.width + notchWidth) / 2
@@ -139,7 +139,7 @@ PanelWindow {
                         id: name
                         screen: line.screen
                         lit: desk.current || !!desk.entry?.urgent
-                        text: Logic.deskName(Desktop.windows, desk.modelData)
+                        text: Logic.deskName(Desktop.windows, desk.modelData, Desktop.names)
                     }
                     Rectangle {
                         visible: !!desk.entry?.urgent

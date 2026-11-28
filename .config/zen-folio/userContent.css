@@ -1,0 +1,9 @@
+/* Folio colours for Zen's own blank and internal pages, so a fresh tab doesn't flash white. */
+@import "folio-colors.css";
+
+@-moz-document url("about:blank"), url("about:newtab"), url("about:home"), url("about:privatebrowsing") {
+  html, body {
+    background-color: var(--folio-bg) !important;
+    color: var(--folio-fg) !important;
+  }
+}

@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# fun-desk — the entertainment desk (Super + N) on desk 5: a quiet platform
+# menu on the left (~/.local/bin/fun-menu), the platform on the right
+# (the main window always goes on the right) with about two thirds of the width.
+#
+#   fun-desk                    go to desk 5; set it up (menu + YouTube) if needed
+#   fun-desk switch NAME [FILE] replace the right side with youtube, netflix,
+#                               reddit, or local (FILE played in mpv)
+set -euo pipefail
+
+desk=5
+share=0.66                      # the platform's share of the width
+
+class_of() {
+    case $1 in
+        youtube) echo chrome-youtube.com__-Default ;;
+        netflix) echo chrome-www.netflix.com__-Default ;;
+        reddit)  echo chrome-www.reddit.com__-Default ;;
+        local)   echo fun-local ;;
+        *) echo "fun-desk: unknown platform '$1'" >&2; exit 2 ;;
+    esac
+}
+
+address_of() {
+    hyprctl clients -j | python3 -I -c '
+import json, sys
+for c in json.load(sys.stdin):
+    if c["class"] == sys.argv[1]:
+        print(c["address"]); break' "$1"
+}
+
+# Every window on the desk except the menu, as "address class" lines.
+main_windows() {
+    hyprctl clients -j | python3 -I -c '
+import json, sys
+for c in json.load(sys.stdin):
+    if c["workspace"]["name"] == sys.argv[1] and c["class"] != "fun-menu":
+        print(c["address"], c["class"])' "$desk"
+}
+
+wait_for() {                    # wait_for CLASS [TENTHS]
+    for _ in $(seq "${2:-50}"); do
+        [[ -n $(address_of "$1") ]] && return 0
+        sleep 0.1
+    done
+    return 1
+}
+
+# Size the left window (the menu) so the platform on the right gets its share.
+# (Resizing the right-hand window moves the divider the other way, so size the left one.)
+size_menu() {
+    local main=$1 menu_w main_w delta
+    read -r menu_w main_w < <(hyprctl clients -j | python3 -I -c '
+import json, sys
+w = {c["class"]: c["size"][0] for c in json.load(sys.stdin)}
+print(w.get("fun-menu", 0), w.get(sys.argv[1], 0))' "$main")
+    [[ $menu_w -gt 0 && $main_w -gt 0 ]] || return 0
+    delta=$(python3 -I -c "print(round(($menu_w + $main_w) * (1 - $share) - $menu_w))")
+    hyprctl dispatch "hl.dsp.window.resize({ x = $delta, y = 0, relative = true, window = \"address:$(address_of fun-menu)\" })" >/dev/null
+}
+
+switch() {
+    local name=$1 file=${2:-} class addr cls
+    class=$(class_of "$name")
+
+    # Already showing it (and not a new local file): just focus it.
+    if [[ $name != local && -n $(address_of "$class") ]]; then
+        hyprctl dispatch "hl.dsp.focus({ window = \"address:$(address_of "$class")\" })" >/dev/null
+        return 0
+    fi
+
+    # Clear the right side: one platform at a time.
+    while read -r addr cls; do
+        [[ -n $addr ]] || continue
+        hyprctl dispatch "hl.dsp.window.close({ window = \"address:$addr\" })" >/dev/null
+    done < <(main_windows)
+    sleep 0.3
+
+    # Focus the menu so the new window splits off it, to the right.
+    if [[ -n $(address_of fun-menu) ]]; then
+        hyprctl dispatch "hl.dsp.focus({ window = \"address:$(address_of fun-menu)\" })" >/dev/null
+    fi
+
+    case $name in
+        youtube) setsid -f omarchy-launch-webapp https://youtube.com/ >/dev/null 2>&1 </dev/null ;;
+        netflix) setsid -f omarchy-launch-webapp https://www.netflix.com/ >/dev/null 2>&1 </dev/null ;;
+        reddit)  setsid -f omarchy-launch-webapp https://www.reddit.com/ >/dev/null 2>&1 </dev/null ;;
+        local)
+            [[ -f $file ]] || { echo "fun-desk: no such file '$file'" >&2; exit 2; }
+            setsid -f mpv --wayland-app-id=fun-local --force-window=immediate -- "$file" >/dev/null 2>&1 </dev/null ;;
+    esac
+
+    wait_for "$class" 150 || return 0
+    sleep 0.3
+    size_menu "$class"
+    hyprctl dispatch "hl.dsp.focus({ window = \"address:$(address_of "$class")\" })" >/dev/null
+}
+
+if [[ ${1:-} == switch ]]; then
+    switch "${2:?platform}" "${3:-}"
+    exit 0
+fi
+
+hyprctl dispatch "hl.dsp.focus({ workspace = \"$desk\" })" >/dev/null
+
+if [[ -n $(address_of fun-menu) ]]; then
+    exit 0                      # already set up: just switch to it
+fi
+
+# Menu first, then the platform: the newer window takes the right-hand side.
+setsid -f kitty --class fun-menu --title "off menu" -e "$HOME/.local/bin/fun-menu" >/dev/null 2>&1 </dev/null
+wait_for fun-menu
+sleep 0.2
+# If a platform was opened here before the menu, it now sits on the left:
+# reopen it so it lands on the right (YouTube if nothing was here).
+start=youtube
+case $(main_windows | head -1 | cut -d' ' -f2) in
+    chrome-www.netflix.com__-Default) start=netflix ;;
+    chrome-www.reddit.com__-Default)  start=reddit ;;
+esac
+while read -r addr _; do
+    [[ -n $addr ]] && hyprctl dispatch "hl.dsp.window.close({ window = \"address:$addr\" })" >/dev/null
+done < <(main_windows)
+sleep 0.3
+switch "$start"

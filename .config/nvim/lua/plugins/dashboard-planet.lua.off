@@ -1,0 +1,26 @@
+local art_file = vim.fn.expand("~/.config/fastfetch/logo-planet.txt")
+
+local function planet()
+	local ok, lines = pcall(vim.fn.readfile, art_file)
+	if not ok or #lines == 0 then
+		return nil
+	end
+	while #lines > 0 and lines[#lines]:gsub("\u{2800}", ""):match("^%s*$") do
+		table.remove(lines)
+	end
+	return table.concat(lines, "\n")
+end
+
+return {
+	"folke/snacks.nvim",
+	opts = function(_, opts)
+		local header = planet()
+		if not header then
+			return
+		end
+		opts.dashboard = opts.dashboard or {}
+		opts.dashboard.width = 70
+		opts.dashboard.preset = opts.dashboard.preset or {}
+		opts.dashboard.preset.header = header
+	end,
+}

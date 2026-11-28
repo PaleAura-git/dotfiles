@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# code-desk [DIR] — the coding desk (Super + E): terminal, lazygit and the GitHub contribution
+# graph stacked on the left, Neovim on the right
+# (the main window always goes on the right) on desk 4. Neovim gets about two thirds of the width. If the desk is already set up, it just goes there.
+# DIR defaults to ~/Projects (course folders live there; pick one from LazyVim's
+# dashboard with "p" for projects, or "f" to find a file).
+set -euo pipefail
+
+dir=${1:-$HOME/Projects}
+desk=4
+share=0.66                      # Neovim's share of the width
+
+hyprctl dispatch "hl.dsp.focus({ workspace = \"$desk\" })" >/dev/null
+
+address_of() {
+    hyprctl clients -j | python3 -I -c '
+import json, sys
+for c in json.load(sys.stdin):
+    if c["class"] == sys.argv[1]:
+        print(c["address"]); break' "$1"
+}
+
+if [[ -n $(address_of code-editor) ]]; then
+    exit 0                      # already set up: just switch to it
+fi
+
+wait_for() {
+    for _ in $(seq 50); do
+        [[ -n $(address_of "$1") ]] && return 0
+        sleep 0.1
+    done
+    return 1
+}
+
+# Terminal first, then the editor: the newer window takes the right-hand side.
+setsid -f kitty --class code-term --directory "$dir" >/dev/null 2>&1 </dev/null
+wait_for code-term
+setsid -f kitty --class code-editor --directory "$dir" -e nvim >/dev/null 2>&1 </dev/null
+wait_for code-editor
+sleep 0.3
+
+# Left column, top to bottom: terminal, lazygit, contribution graph.
+# lazygit needs a repo: DIR if it is one, else the most recently changed repo under it.
+repo=$dir
+if ! git -C "$dir" rev-parse --git-dir >/dev/null 2>&1; then
+    repo=$(find "$dir" -mindepth 2 -maxdepth 3 -name .git -prune -printf '%T@ %h\n' 2>/dev/null \
+           | sort -rn | head -1 | cut -d' ' -f2-)
+    repo=${repo:-$dir}
+fi
+hyprctl dispatch "hl.dsp.focus({ window = \"address:$(address_of code-term)\" })" >/dev/null
+setsid -f kitty --class code-git --directory "$repo" -e lazygit >/dev/null 2>&1 </dev/null
+wait_for code-git
+hyprctl dispatch "hl.dsp.focus({ window = \"address:$(address_of code-git)\" })" >/dev/null
+setsid -f kitty --class code-contrib -e "$HOME/.local/bin/folio-contrib" >/dev/null 2>&1 </dev/null
+wait_for code-contrib
+sleep 0.3
+# That space is wider than tall, so Hyprland put them side by side: stack them instead.
+hyprctl dispatch "hl.dsp.focus({ window = \"address:$(address_of code-contrib)\" })" >/dev/null
+hyprctl dispatch 'hl.dsp.layout("togglesplit")' >/dev/null
+sleep 0.2
+
+# Size the left window (the terminal) to its share; the editor on the right gets the rest.
+# (Resizing the right-hand window moves the divider the other way, so size the left one.)
+read -r editor_w term_w < <(hyprctl clients -j | python3 -I -c '
+import json, sys
+w = {c["class"]: c["size"][0] for c in json.load(sys.stdin) if c["class"] in ("code-editor", "code-term")}
+print(w.get("code-editor", 0), w.get("code-term", 0))')
+delta=$(python3 -I -c "print(round(($editor_w + $term_w) * (1 - $share) - $term_w))")
+term=$(address_of code-term)
+hyprctl dispatch "hl.dsp.window.resize({ x = $delta, y = 0, relative = true, window = \"address:$term\" })" >/dev/null
+editor=$(address_of code-editor)
+hyprctl dispatch "hl.dsp.focus({ window = \"address:$editor\" })" >/dev/null

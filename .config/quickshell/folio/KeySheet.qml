@@ -11,7 +11,7 @@ PanelWindow {
     readonly property var parts: [
         {
             name: "anywhere",
-            rows: [["⌘ space", "Ask for something"], ["⌥ 1 – 9", "Go to that desk"], ["⌥ ⇧ 1 – 9", "Send the window there"], ["⌥ tab", "The next desk; ⇧ for the last one"], ["⌥ q", "A terminal"], ["⌥ ⇧ b", "A browser"], ["⌥ c", "Close the window"], ["⌥ f", "Fill the screen, below the notch"], ["⌥ m", "Afterglow"], ["⌥ space", "The Omarchy menu"], ["⌥ ⌃ l", "Lock the screen"], ["⌘ c   ⌘ v", "Copy, paste"], ["⌃ ⌘ space", "Speak instead of typing"], ["⌘ h j k l ;", "On an empty desk: orbit, dial, numeral, plate, words"], ["⌘ /", "This sheet"]]
+            rows: [["alt space", "Ask for something"], ["super 1 – 9", "Go to that desk"], ["super shift 1 – 9", "Send the window there"], ["super tab", "The next desk; shift for the last one"], ["super q", "A terminal"], ["super shift b", "A browser"], ["super c", "Close the window"], ["super f", "Fill the screen"], ["super m", "Afterglow"], ["super e", "The coding desk"], ["super n", "The off desk: YouTube, Netflix, Reddit, videos"], ["super d", "Discord"], ["super space", "The Omarchy menu"], ["super ctrl l", "Lock the screen"], ["alt c   alt v", "Copy, paste"], ["ctrl alt space", "Speak instead of typing"], ["alt h j k l ;", "On an empty desk: orbit, dial, numeral, plate, words"], ["alt /", "This sheet"]]
         },
         {
             name: "asking",
