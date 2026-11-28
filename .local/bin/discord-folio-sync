@@ -29,6 +29,8 @@ c = dict(
     yellow=g("yellow", "#d9d4c7"),
     mono="Departure Mono", serif="Newsreader",
 )
+steps = [100,130,160,200,230,260,300,330,345,360,400,430,460,500,530,560,600,630,660,700,730,760,800,830,860,900]
+c["brand_scale"] = "\n".join(f"    --brand-{n}: {c['surface_alt']} !important;" for n in steps)
 css = """/* ==UserStyle==
 @name           folio for Discord
 @namespace      local.folio
@@ -109,21 +111,26 @@ css = """/* ==UserStyle==
     --icon-strong: {fg} !important;
     --icon-subtle: {dim_dark} !important;
 
-    /* Discord's blurple brand colour and accents become folio cream / greys */
-    --brand-experiment: {accent} !important;
-    --brand-experiment-500: {accent} !important;
-    --brand-experiment-560: {fg_soft} !important;
-    --brand-experiment-600: {fg_soft} !important;
-    --brand-500: {accent} !important;
-    --brand-560: {fg_soft} !important;
-    --brand-600: {fg_soft} !important;
-    --brand-360: {fg} !important;
-    --control-brand-foreground: {accent} !important;
-    --control-brand-foreground-new: {accent} !important;
-    --button-filled-brand-background: {accent} !important;
-    --button-filled-brand-background-hover: {fg_soft} !important;
-    --button-filled-brand-background-active: {fg_soft} !important;
-    --button-filled-brand-text: {bg} !important;
+    /* Discord's blurple: the whole brand scale becomes folio's selection grey (cream
+       text stays readable on it), like the selected tab */
+{brand_scale}
+    --brand-experiment: {surface_alt} !important;
+    --brand-experiment-500: {surface_alt} !important;
+    --brand-experiment-560: {dim_dark} !important;
+    --brand-experiment-600: {dim_dark} !important;
+    --background-brand: {surface_alt} !important;
+    --control-brand-foreground: {fg} !important;
+    --control-brand-foreground-new: {fg} !important;
+    --control-primary-background-default: {surface_alt} !important;
+    --control-primary-background-hover: {dim_dark} !important;
+    --control-primary-background-active: {dim_dark} !important;
+    --control-primary-text-default: {fg} !important;
+    --control-primary-border-default: {surface_alt} !important;
+    --button-filled-brand-background: {surface_alt} !important;
+    --button-filled-brand-background-hover: {dim_dark} !important;
+    --button-filled-brand-background-active: {dim_dark} !important;
+    --button-filled-brand-text: {fg} !important;
+    --button-filled-brand-border: {surface_alt} !important;
     --button-secondary-background: {surface} !important;
     --button-secondary-background-hover: {surface_alt} !important;
     --button-secondary-text: {fg} !important;
@@ -157,6 +164,13 @@ css = """/* ==UserStyle==
     border-radius: 0 !important;
   }}
   ::selection {{ background: {surface_alt} !important; color: {fg} !important; }}
+  /* filled brand buttons and the home (Discord logo) button: folio grey, cream text */
+  button[class*="colorBrand"], [class*="lookFilled"][class*="colorBrand"], button[class*="brand_"] {{
+    background: {surface_alt} !important; color: {fg} !important;
+  }}
+  [data-list-item-id="guildsnav___home"] [class*="childWrapper"] {{
+    background: {surface_alt} !important; color: {fg} !important;
+  }}
   a {{ text-decoration-color: {dim} !important; }}
 }}
 """
