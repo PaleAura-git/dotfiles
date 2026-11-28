@@ -1,0 +1,4 @@
+client_id = "5995543912994bbfbc2cb4814369f4a1"
+device_name = "Web Player (Chrome)"
+engine_command = "/home/afan/.local/bin/spotify-engine"
+art_color = "green"

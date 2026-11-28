@@ -49,6 +49,7 @@ files=(
     .local/bin/obsidian-folio-sync
     .local/bin/fastfetch-window
     .local/bin/showcase
+    .config/afterglow/config.toml
 )
 # Never copied: backups, folio's generated files (who.json has the city), Omarchy's sample hooks
 excludes=(
@@ -58,6 +59,7 @@ excludes=(
     --exclude 'page.png'
     --exclude '*.sample'
     --exclude '10-owe-sync'
+    --exclude '.uuid'
 )
 
 for d in "${dirs[@]}"; do
@@ -70,5 +72,8 @@ for f in "${files[@]}"; do
     mkdir -p "$(dirname "$f")"
     cp -p "$HOME/$f" "$f"
 done
+
+mkdir -p Pictures/folio
+rsync -a --delete --include '*.args' --exclude '*' "$HOME/Pictures/folio/" Pictures/folio/
 
 git status --short
