@@ -64,6 +64,15 @@ o.window("showcase-.*", { float = true, workspace = "9" })
 -- hidden special workspace. Peek at it with Super + Shift + Alt + M.
 o.window("chrome-open.spotify.com__-Default", { workspace = "special:afterglow silent" })
 
+-- Home desk (~/.local/bin/home-desk): fastfetch and Afterglow on the left, kitty on the right, desk 1.
+-- Afterglow keeps Omarchy's app id, so Super + M focuses this pane.
+o.window("home-fetch", { workspace = "1" })
+o.window("home-term", { workspace = "1" })
+o.window("org.omarchy.afterglow", { workspace = "1" })
+
+-- Browser desk: Zen lives on desk 2 (Super + Shift + B opens it there).
+o.window("zen", { workspace = "2" })
+
 -- Obsidian desk (Super + Shift + O, ~/.local/bin/notes-desk): Obsidian, folio-clock and folio-gif live on desk 3.
 o.window("md.obsidian.Obsidian", { workspace = "3" })
 o.window("notes-term", { workspace = "3" })
