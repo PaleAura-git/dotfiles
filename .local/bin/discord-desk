@@ -12,8 +12,7 @@ running=$(hyprctl clients -j | python3 -I -c '
 import json, sys
 print(any(c["class"] == sys.argv[1] for c in json.load(sys.stdin)))' "$class")
 if [[ $running == False ]]; then
-    # Always Google Chrome (not Omarchy's web-app launcher, which follows the default
-    # browser and falls back to Chromium): Chrome can install Stylus, which applies the
-    # folio stylesheet (~/.local/bin/discord-folio-sync). Same window class either way.
-    setsid -f uwsm-app -- /usr/bin/google-chrome-stable --app=https://discord.com/channels/@me >/dev/null 2>&1 </dev/null
+    # Omarchy's web app (Chromium here). Stylus in Chromium applies the folio
+    # stylesheet from ~/.local/bin/discord-folio-sync.
+    setsid -f omarchy-launch-webapp https://discord.com/channels/@me >/dev/null 2>&1 </dev/null
 fi
